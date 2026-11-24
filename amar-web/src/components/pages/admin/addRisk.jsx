@@ -32,7 +32,8 @@ const riskTypes = [
   "Бусад",
 ];
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // backend-ийн limit-тэй ижил (5MB)
+const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const getRiskLevel = (score) => {
   if (score <= 30) return "Бага";
@@ -102,7 +103,6 @@ const AddRisk = () => {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [files, setFiles] = useState([]);
-  console.log("Selected files:", files); // Debug: сонгогдсон файлуудыг шалгах
 
   const API_URL = import.meta.env.VITE_API_URL;
   const token = localStorage.getItem("token");
@@ -462,7 +462,7 @@ const AddRisk = () => {
             />
             <div>
              <label className="my-2 block text-sm font-semibold text-gray-700">
-              Байгууллагын эрсдэлийн үнэлгээний баримт бичиг (PDF, Word, Excel гэх мэт) оруулах
+              Байгууллагын эрсдэлийн үнэлгээний баримт бичиг (PDF) оруулах
             </label>
            <label className=" my-2 group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/70 px-6 py-8 transition hover:border-red-300 hover:bg-red-50/40">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-red-500 shadow-sm transition group-hover:scale-110">

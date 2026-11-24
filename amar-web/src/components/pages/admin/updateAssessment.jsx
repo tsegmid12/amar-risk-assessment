@@ -16,8 +16,8 @@ import {
 import axios from "axios";
 
 const API_URL = import.meta.env.VITE_API_URL;
-const MAX_IMAGE_SIZE = 20 * 1024 * 1024; // backend-ийн limit-тэй ижил (5MB)
-const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // backend-ийн limit-тэй ижил (5MB)
+const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
 const ATTACHMENT_TYPES = new Set([
   "application/pdf",
   "application/msword",
