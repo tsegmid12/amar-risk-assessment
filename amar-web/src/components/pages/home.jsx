@@ -989,7 +989,7 @@ export default function Home() {
           </div>
 
           {/* INSURANCE LIST — бүх мэдээлэл шууд харагдана */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 space-y-5 items-start">
             {filteredData.map((item, index) => {
               const itemId = item._id || item.id || index;
               const itemCategories = getCategories(item.category);
@@ -1166,7 +1166,7 @@ export default function Home() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 items-start">
             {priceOfferItems.map((item, index) => {
               const itemId = item._id || index;
               const insurance = item.insuranceId || {};

@@ -380,7 +380,7 @@ const Insurances = () => {
           </div>
         </section>
 
-        <section className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+        <section className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2 items-start">
           {data.map((insurance, index) => {
             const Icon = insurance.icon;
             const style = colorStyles[insurance.color] || colorStyles.red;
