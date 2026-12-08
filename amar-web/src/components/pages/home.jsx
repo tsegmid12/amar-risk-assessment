@@ -672,6 +672,23 @@ export default function Home() {
     0
   );
 
+  function Money({ value, className = "" }) {
+  const n = Number(value);
+  if (!n) return <span className="text-slate-400">-</span>;
+  return (
+    <span className={`whitespace-nowrap tabular-nums ${className}`}>
+      {n.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+      <span className="ml-1 text-[0.75em] font-semibold opacity-70">₮</span>
+    </span>
+  );
+}
+
+const compact = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
+// compact.format(18670000000) → "18.67B"
+
   /* ---------------------------------------------------------
      LOADING
   --------------------------------------------------------- */
@@ -1119,7 +1136,7 @@ export default function Home() {
                 </h1>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:w-120">
+              <div className="grid grid-cols-2 gap-3 sm:w-160">
                 <div className="rounded-2xl bg-white/15 p-4 ring-1 ring-white/20 backdrop-blur-sm">
                 <div className="flex items-center gap-2 p-2 w-10 h-10 rounded-xl mb-2 bg-gray-100">
                   <NotepadText className="text-red-400"/>
@@ -1139,7 +1156,7 @@ export default function Home() {
                   <p className="text-xs font-medium text-red-100">
                     Нийт хураамж
                   </p>
-                  <p className="mt-2 text-2xl font-bold sm:text-3xl">
+                  <p className="mt-2 text-2xl font-bold sm:text-3xl text-[clamp(14px,3vw,30px)]">
                     {formatMoney(totalFee)}
                   </p>
                 </div>
@@ -1230,14 +1247,14 @@ export default function Home() {
 
                     {/* PRICE */}
                     <div className="mt-auto pt-5">
-                      <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-slate-200 overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-100">
-                        <div className="p-3.5 sm:p-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-slate-200  overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-100">
+                        <div className="p-3.5 sm:py-4">
                           <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 sm:text-xs">
                             <Wallet size={13} />
                             Үнэлгээ
                           </p>
-                          <p className="mt-2 text-sm font-bold text-slate-800 sm:text-lg">
-                            {formatMoney(item.valuation)}
+                          <p className="mt-2 text-xs font-bold text-slate-800 sm:text-base">
+                            <Money value={item.valuation} />
                           </p>
                         </div>
 
@@ -1268,7 +1285,7 @@ export default function Home() {
                             Хураамж
                           </p>
                           <p className="mt-2 text-sm font-bold text-green-600 sm:text-lg">
-                            {formatMoney(item.feeAmount)}
+                           <Money value={item.feeAmount} className="text-green-600" />
                           </p>
                         </div>
                       </div>
