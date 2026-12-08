@@ -26,6 +26,7 @@ const AddRisk = () => {
   const [insuranceRates, setInsuranceRates] = useState({});
   const [quantity, setQuantity] = useState({});
   const [manualAmount, setManualAmount] = useState({});
+  console.log("manualAmount", manualAmount);
   
 
 
@@ -73,6 +74,7 @@ const AddRisk = () => {
     const initialValuation = {};
     const initialQuantity = {};
     const initialRates = {};
+    const initialManualAmount = {};
 
     (offer.priceOffers || []).forEach((p) => {
       // populate хийгдсэн бол object, үгүй бол string
@@ -84,12 +86,15 @@ const AddRisk = () => {
       initialValuation[insId] = String(p.valuation ?? "");
       initialQuantity[insId] = String(p.quantity ?? "");
       initialRates[insId] = String(p.feePercentage ?? "");
+      initialManualAmount[insId] = String(p.feeAmount ?? "");
     });
+    console.log("initialManualAmount", initialManualAmount);
 
     setSelectedInsurance(ids);
     setValuation(initialValuation);
     setQuantity(initialQuantity);
     setInsuranceRates(initialRates);
+    setManualAmount(initialManualAmount);
   } catch (error) {
     console.error("Error fetching price offer data:", error);
   }
@@ -128,7 +133,12 @@ const AddRisk = () => {
         valuation: valuation[insurance] || 0,
         quantity: quantity[insurance] || 1,
         feePercentage: insuranceRates[insurance] || 0,
-        feeAmount: (valuation[insurance] * (quantity[insurance] || 1) || 0) * (insuranceRates[insurance] || 0) / 100 || manualAmount[insurance] || 0,
+        feeAmount:
+  valuation[insurance] != null && valuation[insurance] !== ""
+    ? (Number(valuation[insurance]) *
+        (quantity[insurance] || 1) *
+        (insuranceRates[insurance] || 0)) / 100
+    : (manualAmount[insurance] ?? 0),
         })),
       user: userid,
     };
