@@ -25,6 +25,7 @@ const AddRisk = () => {
   const [valuation, setValuation] = useState({});
   const [insuranceRates, setInsuranceRates] = useState({});
   const [quantity, setQuantity] = useState({});
+  const [manualAmount, setManualAmount] = useState({});
 
   const formatNumber = (v) => {
     const formatted = new Intl.NumberFormat("en-US", { style: "decimal", minimumFractionDigits: 0 }).format(v);
@@ -78,7 +79,7 @@ const AddRisk = () => {
         valuation: valuation[insurance] || 0,
         quantity: quantity[insurance] || 1,
         feePercentage: insuranceRates[insurance] || 0,
-          feeAmount: (valuation[insurance] * (quantity[insurance] || 1) || 0) * (insuranceRates[insurance] || 0) / 100,
+          feeAmount: (valuation[insurance] * (quantity[insurance] || 1) || 0) * (insuranceRates[insurance] || 0) / 100 || manualAmount[insurance] || 0,
         })),
       user: id,
     };
@@ -150,8 +151,11 @@ const AddRisk = () => {
                     const val = Number(valuation[insuranceId]) || 0;
                     const qty = Number(quantity[insuranceId]) || 1;
                     const rate = Number(insuranceRates[insuranceId]) || 0;
-
                     return total + (val * qty * rate) / 100;
+                  }, 0) || 
+                  selectedInsurance.reduce((total, insuranceId) => {
+                    const manual = Number(manualAmount[insuranceId]) || 0;
+                    return total + manual;
                   }, 0)
                 )} ₮
               </p>
@@ -475,7 +479,13 @@ const AddRisk = () => {
                                 </label>
 
                                 <div className="flex items-center rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm font-medium text-gray-800 mt-2">
-                                  {formatNumber((valuation[item._id] * (quantity[item._id] || 1)) / 100 * insuranceRates[item._id]) || 0} ₮
+                                 <input
+                                    type="text"
+                                    value={formatNumber((valuation[item._id] * (quantity[item._id] || 1) || 0) * (insuranceRates[item._id] || 0) / 100 || manualAmount[item._id] || 0)}
+                                    onChange={(e) => {setManualAmount((prev) => ({ ...prev, [item._id]: e.target.value.replace(/\D/g, "") })); setSaved(false); setError("");}}
+                                    placeholder="100000000"
+                                    className="w-full min-w-0 bg-transparent text-sm font-medium text-gray-800 outline-none placeholder:font-normal placeholder:text-gray-300"
+                                  />
                                 </div>
                               </div>
 

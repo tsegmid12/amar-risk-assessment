@@ -1257,10 +1257,9 @@ export default function Home() {
                             Хувь
                           </p>
                           <p className="mt-2 text-sm font-bold text-slate-800 sm:text-lg">
-                            {(Number(item.feePercentage) || 0).toLocaleString(
+                            {(Number(item.feePercentage) || "-").toLocaleString(
                               "mn-MN"
-                            )}
-                            %
+                            )}{item.feePercentage && "%" || ""}
                           </p>
                         </div>
 
