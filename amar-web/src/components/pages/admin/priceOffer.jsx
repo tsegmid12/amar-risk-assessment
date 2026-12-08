@@ -460,7 +460,7 @@ const AddRisk = () => {
                                     type="number"
                                     min="0"
                                     max="100"
-                                    step="0.1"
+                                    step="0.01"
                                     value={insuranceRates[item._id] || ""}
                                     onChange={(e) => {setInsuranceRates((prev) => ({ ...prev, [item._id]: e.target.value })); setSaved(false); setError("");}}
                                     placeholder="1.5"
