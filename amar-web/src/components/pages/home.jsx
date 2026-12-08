@@ -1287,7 +1287,7 @@ export default function Home() {
         </section>
 
         {/* TOTAL PRICE (дэлгэцийн доор наалдаж харагдана) */}
-        <section className="sticky bottom-3 z-30 overflow-hidden rounded-3xl border border-red-100 bg-white/95 shadow-2xl shadow-slate-900/10 backdrop-blur sm:bottom-5">
+        {/* <section className="sticky bottom-3 z-30 overflow-hidden rounded-3xl border border-red-100 bg-white/95 shadow-2xl shadow-slate-900/10 backdrop-blur sm:bottom-5">
           <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-500">
@@ -1328,7 +1328,7 @@ export default function Home() {
               </button>
             </div>
           </div>
-        </section>
+        </section> */}
       </div>
 
       {/* INVOICE MODAL (portal-оор body-д гарна) */}
