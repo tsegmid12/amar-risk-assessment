@@ -202,6 +202,10 @@ const AddRisk = () => {
                     const rate = Number(insuranceRates[insuranceId]) || 0;
 
                     return total + (val * qty * rate) / 100;
+                  }, 0) ||
+                  selectedInsurance.reduce((total, insuranceId) => {
+                    const manual = Number(manualAmount[insuranceId]) || 0;
+                    return total + manual;
                   }, 0)
                 )} ₮
               </p>
@@ -506,7 +510,7 @@ const AddRisk = () => {
                                     type="number"
                                     min="0"
                                     max="100"
-                                    step="0.1"
+                                    step="0.01"
                                     value={insuranceRates[item._id] || ""}
                                     onChange={(e) => {setInsuranceRates((prev) => ({ ...prev, [item._id]: e.target.value })); setSaved(false); setError("");}}
                                     placeholder="1.5"
