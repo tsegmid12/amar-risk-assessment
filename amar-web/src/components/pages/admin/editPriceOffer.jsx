@@ -26,7 +26,6 @@ const AddRisk = () => {
   const [insuranceRates, setInsuranceRates] = useState({});
   const [quantity, setQuantity] = useState({});
   const [manualAmount, setManualAmount] = useState({});
-  console.log("manualAmount", manualAmount);
   
 
 
@@ -88,7 +87,6 @@ const AddRisk = () => {
       initialRates[insId] = String(p.feePercentage ?? "");
       initialManualAmount[insId] = String(p.feeAmount ?? "");
     });
-    console.log("initialManualAmount", initialManualAmount);
 
     setSelectedInsurance(ids);
     setValuation(initialValuation);
@@ -133,12 +131,7 @@ const AddRisk = () => {
         valuation: valuation[insurance] || 0,
         quantity: quantity[insurance] || 1,
         feePercentage: insuranceRates[insurance] || 0,
-        feeAmount:
-  valuation[insurance] != null && valuation[insurance] !== ""
-    ? (Number(valuation[insurance]) *
-        (quantity[insurance] || 1) *
-        (insuranceRates[insurance] || 0)) / 100
-    : (manualAmount[insurance] ?? 0),
+        feeAmount: ((valuation[insurance] * (quantity[insurance] || 1) || 0) * (insuranceRates[insurance] || 0) / 100) || manualAmount[insurance],
         })),
       user: userid,
     };
