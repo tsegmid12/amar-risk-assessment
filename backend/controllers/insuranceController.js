@@ -1,14 +1,8 @@
 const InsuranceProduct = require('../models/insuranceProduct');
-const Recomandation = require('../models/recomendation');
 
 async function createProduct(req, res) {
     const insuranceProduct = await InsuranceProduct.create(req.body);
     res.json(insuranceProduct);
-}
-
-async function createRecommendation(req, res) {
-    const recomendation = await Recomandation.create(req.body);
-    res.json(recomendation);
 }
 
 async function listProducts(req, res) {
@@ -34,4 +28,4 @@ async function deleteProduct(req, res) {
     res.json({ success: true });
 }
 
-module.exports = { createProduct, createRecommendation, listProducts, updateProduct, getProduct, deleteProduct };
+module.exports = { createProduct, listProducts, updateProduct, getProduct, deleteProduct };
