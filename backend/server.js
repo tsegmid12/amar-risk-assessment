@@ -15,14 +15,11 @@ async function startServer() {
 
     const app = require('./app');
     await connectDB();
-    app.listen(port, (error) => {
-        if (error) {
-            console.error('Server failed to listen:', error.message);
-            process.exit(1);
-        }
-        startCleanup();
-        console.log('Server listening on port', port);
+    module.exports = app.listen(port, () => {
+        console.log(`Server is running on port ${port}`);
     });
+
+    startCleanup();
 }
 
 startServer().catch((error) => {
