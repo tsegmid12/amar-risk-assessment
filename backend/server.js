@@ -15,9 +15,7 @@ async function startServer() {
 
     const app = require('./app');
     await connectDB();
-    module.exports = app.listen(port, () => {
-        console.log(`Server is running on port ${port}`);
-    });
+    module.exports = app
 
     startCleanup();
 }
