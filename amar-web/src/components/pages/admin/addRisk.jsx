@@ -125,6 +125,18 @@ const AddRisk = () => {
       }
     };
     fetchInsurance();
+    const fetchRiskAssessments = async () => {
+      try{
+        const response = await axios.get(`${API_URL}/risk-assessments`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        console.log("Risk assessments:", response.data);
+      }
+      catch(err){
+        console.error("Error fetching risk assessments:", err);
+      }
+    }
+    fetchRiskAssessments();
   }, [API_URL]);
 
   const addRisk = () => {
@@ -332,7 +344,7 @@ const AddRisk = () => {
               Байгууллагын эрсдэлийг бүртгэж, үнэлгээнүүдээ нэг дор удирдаарай.
             </p>
           </div>
-
+{/* 
           <button
             type="button"
             onClick={addRisk}
@@ -340,7 +352,7 @@ const AddRisk = () => {
           >
             <Plus size={19} />
             Эрсдэл нэмэх
-          </button>
+          </button> */}
         </div>
 
         {/* SUCCESS (хуудасны дээд хэсэгт, form цэвэрлэгдсэний дараа харагдана) */}
@@ -476,6 +488,7 @@ const AddRisk = () => {
               <p className="mt-1 text-xs text-gray-400">
                 Олон файл сонгох боломжтой
               </p>
+              <p className="mt-1 text-xs text-gray-400"><span className="text-red-600">* </span>5MB-аас хэтэрсэн файлуудыг оруулах боломжгүй</p>
             </div>
 
            <input
@@ -758,7 +771,7 @@ const AddRisk = () => {
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-red-200 bg-red-50/50 py-5 text-sm font-bold text-red-600 transition hover:border-red-400 hover:bg-red-50"
           >
             <Plus size={20} />
-            Дараагийн эрсдэлийн үнэлгээ нэмэх
+            Дараагийн эрсдэл нэмэх
           </button>
 
           {/* INSURANCE PRODUCTS */}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import logo from "../../assets/favicon.png";
 import {jwtDecode} from "jwt-decode";
 import {
   LayoutDashboard,
@@ -197,8 +198,8 @@ export default function AdminNavbar() {
             onClick={() => goTo("/admin")}
             className="flex items-center gap-3"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-600 text-lg font-extrabold text-white shadow-md shadow-red-200">
-              A
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold text-white shadow-md shadow-red-200">
+              <img src={logo} alt="Logo" className="h-8" />
             </div>
 
             {!collapsed && (
@@ -434,8 +435,8 @@ export default function AdminNavbar() {
             onClick={() => goTo("/admin")}
             className="flex items-center gap-3"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-600 text-lg font-extrabold text-white shadow-md shadow-red-200">
-              A
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold text-white shadow-md shadow-red-200">
+              <img src={logo} alt="Logo" className="h-8" />
             </div>
 
             {!collapsed && (

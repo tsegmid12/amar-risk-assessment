@@ -26,7 +26,8 @@ export default function ResetPassword() {
     try {
         const email = location.state?.email;
 
-        if (!email) {
+        const resetToken = location.state?.resetToken;
+        if (!email || !resetToken) {
             setError("Имэйл хаяг олдсонгүй. Дахин баталгаажуулна уу.");
             return;
         }
@@ -41,7 +42,9 @@ export default function ResetPassword() {
             return;
         }
 
-        const response = await axios.put(`${API_URL}/reset-password`, { email, newPassword: password });
+        const response = await axios.put(`${API_URL}/reset-password`, {
+            email, resetToken, newPassword: password,
+        });
 
         if (response.data.success) {
             navigate('/admin/login');

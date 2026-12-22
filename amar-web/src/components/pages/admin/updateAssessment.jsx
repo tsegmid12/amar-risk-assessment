@@ -1,33 +1,25 @@
-import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import axios from "axios";
+import { jwtDecode } from "jwt-decode";
 import {
-  MapPinned,
-  Building2,
+  ShieldAlert,
+  ShieldCheck,
   Plus,
   Trash2,
   Save,
-  ArrowLeft,
-  ShieldCheck,
-  ImagePlus,
+  ClipboardList,
+  Flame,
+  Zap,
+  Droplets,
+  Activity,
+  Search,
+  CheckCircle2,
+  ChevronDown,
+  Check,
+  Upload,
   X,
-  FileText,
-  ExternalLink,
 } from "lucide-react";
-import axios from "axios";
-
-const API_URL = import.meta.env.VITE_API_URL;
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // backend-ийн limit-тэй ижил (5MB)
-const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
-const ATTACHMENT_TYPES = new Set([
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
 
 const riskTypes = [
   "Гал түймэр",
@@ -41,24 +33,37 @@ const riskTypes = [
   "Бусад",
 ];
 
-// images нь ID string эсвэл populate хийсэн объект байж болно
-const getImageId = (image) =>
-  typeof image === "string" ? image : image?._id;
+const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
-const getImageUrl = (image) => {
-  const imageId = getImageId(image);
-  return imageId ? `${API_URL}/images/${imageId}` : "";
-};
-
-const getLevel = (score) => {
+const getRiskLevel = (score) => {
   if (score <= 30) return "Бага";
   if (score <= 40) return "Дунд";
   if (score <= 60) return "Их";
   return "Маш их";
 };
 
-// Шинээр сонгосон файлын preview (object URL-ийг чөлөөлнө)
-const NewImagePreview = ({ file, onRemove }) => {
+const getRiskColor = (score) => {
+  if (score <= 30) return "text-emerald-600 bg-emerald-50";
+  if (score <= 40) return "text-yellow-700 bg-yellow-50";
+  if (score <= 60) return "text-orange-600 bg-orange-50";
+  return "text-red-600 bg-red-50";
+};
+
+const initialRisk = () => ({
+  id: crypto.randomUUID(),
+  name: "",
+  type: "Гал түймэр",
+  score: 30,
+  description: "",
+  location: "",
+  images: [],
+  existingImages: [],
+  files: []
+});
+
+// Зургийн preview: object URL үүсгээд, хэрэггүй болоход чөлөөлнө (memory leak-ээс сэргийлнэ)
+const ImagePreview = ({ file, onRemove }) => {
   const [url, setUrl] = useState("");
 
   useEffect(() => {
@@ -73,16 +78,13 @@ const NewImagePreview = ({ file, onRemove }) => {
         <img
           src={url}
           alt={file.name}
-          className="h-20 w-20 rounded-lg border-2 border-emerald-300 object-cover"
+          className="h-20 w-20 rounded-lg border border-gray-200 object-cover"
         />
       )}
-      <span className="absolute bottom-0 left-0 rounded-tr-md rounded-bl-lg bg-emerald-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-        Шинэ
-      </span>
       <button
         type="button"
         onClick={onRemove}
-        title="Хасах"
+        title="Зураг хасах"
         className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
       >
         <X size={12} />
@@ -91,145 +93,118 @@ const NewImagePreview = ({ file, onRemove }) => {
   );
 };
 
-// Өмнө хадгалагдсан зураг
-const ExistingImage = ({ image, onRemove }) => {
-  const url = getImageUrl(image);
-  if (!url) return null;
-
-  return (
-    <div className="relative h-20 w-20">
-      <img
-        src={url}
-        alt="Хадгалагдсан зураг"
-        loading="lazy"
-        className="h-20 w-20 rounded-lg border border-gray-200 object-cover"
-      />
-      <button
-        type="button"
-        onClick={onRemove}
-        title="Зураг устгах"
-        className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
-      >
-        <X size={12} />
-      </button>
-    </div>
-  );
-};
-
-const newRisk = () => ({
-  _key: crypto.randomUUID(),
-  name: "",
-  type: "",
-  score: 0,
-  description: "",
-  location: "",
-  level: "",
-  images: [], // хадгалагдсан зургийн ID-ууд
-  newFiles: [], // шинээр сонгосон File объектууд (зөвхөн frontend дээр)
-});
-
-const UpdateAssessment = () => {
-  const { id } = useParams();
-  const navigate = useNavigate();
-
-  const [assessment, setAssessment] = useState(null);
-  const [org, setOrg] = useState("");
-  const [location, setLocation] = useState("");
+const AddRisk = () => {
+  const [organization, setOrganization] = useState("");
+  const [orgLocation, setOrgLocation] = useState("");
   const [orgEmail, setOrgEmail] = useState("");
-  const [selectedInsurance, setSelectedInsurance] = useState([]);
-  const [risks, setRisks] = useState([]);
-  const [insuranceProducts, setInsuranceProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [risks, setRisks] = useState([initialRisk()]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [insurance, setInsurance] = useState([]);
+  const [selectedInsurance, setSelectedInsurance] = useState([]);
   const [search, setSearch] = useState("");
-  const [assessmentFiles, setAssessmentFiles] = useState([]);
-  const [newAssessmentFiles, setNewAssessmentFiles] = useState([]);
-  const [removedAssessmentFileIds, setRemovedAssessmentFileIds] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [files, setFiles] = useState([]);
+  const [existingAssessmentFiles, setExistingAssessmentFiles] = useState([]);
 
+  const API_URL = import.meta.env.VITE_API_URL;
   const token = localStorage.getItem("token");
 
-  const filteredData = insuranceProducts.filter((product) =>
-    (product.name || "").toLowerCase().includes(search.toLowerCase())
-  );
+  // token байхгүй эсвэл эвдэрсэн үед компонент унахгүй
+  let userId = null;
+  try {
+    userId = token ? jwtDecode(token)?.id : null;
+  } catch {
+    userId = null;
+  }
+   const {id} = useParams()
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchInsurance = async () => {
       try {
-        setLoading(true);
-        setError("");
-
-        const [assessmentRes, insuranceRes] = await Promise.all([
-          axios.get(`${API_URL}/riskAssessments/${id}`),
-          axios.get(`${API_URL}/insurance-products`),
-        ]);
-
-        const data = assessmentRes.data;
-        setAssessment(data);
-
-        setOrg(data.organization || "");
-        setLocation(data.location || "");
-        setOrgEmail(data.orgEmail || "");
-        setAssessmentFiles(data.riskAssessmentFile || []);
-
-        // ObjectId эсвэл populate хийсэн object аль нь ч байсан ажиллана
-        setSelectedInsurance(
-          (data.selectedInsurance || []).map((item) =>
-            typeof item === "object" ? item._id : item
-          )
-        );
-
-        setRisks(
-          (data.risks || []).map((risk) => ({
-            ...risk,
-            _key: risk._id || crypto.randomUUID(),
-            name: risk.name || "",
-            type: risk.type || "",
-            score: risk.score ?? 0,
-            description: risk.description || "",
-            location: risk.location || "",
-            level: risk.level || "",
-            images: (risk.images || []).map(getImageId).filter(Boolean),
-            newFiles: [],
-          }))
-        );
-
-        setInsuranceProducts(
-          Array.isArray(insuranceRes.data)
-            ? insuranceRes.data
-            : insuranceRes.data.products || []
-        );
+        const response = await axios.get(`${API_URL}/insurance-products`);
+        setInsurance(response.data);
       } catch (err) {
-        console.error("Мэдээлэл татахад алдаа:", err);
-        setError(
-          err.response?.data?.message ||
-            "Мэдээлэл татаж чадсангүй. API замаа шалгана уу."
-        );
-      } finally {
-        setLoading(false);
+        console.error("Error fetching insurance data:", err);
       }
     };
+    fetchInsurance();
+    const fetchRiskAssessments = async () => {
+      try{
+          const response = await axios.get(`${API_URL}/riskAssessments/${id}`, {
+            headers: {Authorization: `Bearer ${token}`},
+          })
+          console.log("response.data:", response.data)
+          setOrganization(response.data.organization || "");
+          setOrgLocation(response.data.location || "");
+          setOrgEmail(response.data.orgEmail || response.data.email || "");
 
-    if (id) fetchData();
-  }, [id]);
+          // Өмнө хадгалсан зургийн ID-г хадгалж, GET /images/:id endpoint-оор харуулна.
+          setRisks((response.data.risks || []).map((risk) => {
+            const imageIds = (risk.images || []).map((image) =>
+              typeof image === "string" ? image : image?._id
+            ).filter(Boolean);
 
-  const addRisk = () => setRisks((prev) => [...prev, newRisk()]);
+            return {
+              ...risk,
+              id: risk.id || risk._id || crypto.randomUUID(),
+              images: imageIds,
+              existingImages: imageIds.map((imageId) => ({
+                id: imageId,
+                url: `${API_URL}/images/${imageId}`,
+              })),
+              files: [],
+            };
+          }));
 
-  const updateRisk = (index, field, value) => {
+          // PDF ID-уудыг хадгалж, GET /risk-assessment-files/:id endpoint-оор нээнэ.
+          const storedFiles = response.data.riskAssessmentFile || [];
+          const fileIds = (Array.isArray(storedFiles) ? storedFiles : [storedFiles])
+            .map((file) => typeof file === "string" ? file : file?._id)
+            .filter(Boolean);
+          setExistingAssessmentFiles(fileIds);
+
+          setSelectedInsurance((response.data.selectedInsurance || []).map((item) =>
+            typeof item === "string" ? item : item._id
+          ));
+      }
+      catch(err){
+        setError("Эрсдэлийн үнэлгээний мэдээллийг татаж чадсангүй.");
+      }
+    }
+    fetchRiskAssessments();
+    
+  }, [API_URL, id, token]);
+
+  const addRisk = () => {
+    setRisks((prev) => [...prev, initialRisk()]);
+    setSaved(false);
+    setError("");
+  };
+
+  const removeRisk = (riskId) => {
+    setRisks((prev) => prev.filter((risk) => risk.id !== riskId));
+    setSaved(false);
+    setError("");
+  };
+
+  const updateRisk = (riskId, field, value) => {
     setRisks((prev) =>
-      prev.map((risk, i) => (i === index ? { ...risk, [field]: value } : risk))
+      prev.map((risk) =>
+        risk.id === riskId ? { ...risk, [field]: value } : risk
+      )
     );
+    setSaved(false);
+    setError("");
   };
 
-  const removeRisk = (index) => {
-    setRisks((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  // Шинэ зураг нэмэх (төрөл, хэмжээг шалгана)
-  const addNewFiles = (index, fileList) => {
+  // Сонгосон файлуудыг одоо байгаа жагсаалтад нэмнэ (хэмжээ/төрлийг шалгана)
+  const addFiles = (riskId, fileList) => {
+    const incoming = Array.from(fileList);
     const valid = [];
 
-    for (const file of Array.from(fileList)) {
+    for (const file of incoming) {
       if (!file.type.startsWith("image/")) {
         setError(`"${file.name}" зураг биш байна.`);
         continue;
@@ -244,91 +219,87 @@ const UpdateAssessment = () => {
     if (valid.length === 0) return;
 
     setRisks((prev) =>
-      prev.map((risk, i) =>
-        i === index ? { ...risk, newFiles: [...risk.newFiles, ...valid] } : risk
-      )
-    );
-  };
-
-  const removeNewFile = (riskIndex, fileIndex) => {
-    setRisks((prev) =>
-      prev.map((risk, i) =>
-        i === riskIndex
-          ? { ...risk, newFiles: risk.newFiles.filter((_, f) => f !== fileIndex) }
+      prev.map((risk) =>
+        risk.id === riskId
+          ? { ...risk, files: [...risk.files, ...valid] }
           : risk
       )
     );
+    setSaved(false);
   };
 
-  // Хадгалагдсан зургийг эрсдэлээс салгана (submit хийгээгүй бол хадгалагдахгүй)
-  const removeExistingImage = (riskIndex, imageId) => {
+  const removeFile = (riskId, index) => {
     setRisks((prev) =>
-      prev.map((risk, i) =>
-        i === riskIndex
-          ? { ...risk, images: risk.images.filter((img) => img !== imageId) }
+      prev.map((risk) =>
+        risk.id === riskId
+          ? { ...risk, files: risk.files.filter((_, i) => i !== index) }
           : risk
       )
     );
+    setSaved(false);
   };
 
-  const addAssessmentFiles = (fileList) => {
-    const valid = [];
-
-    for (const file of Array.from(fileList)) {
-      if (!ATTACHMENT_TYPES.has(file.type)) {
-        setError(`"${file.name}" файлын төрөл зөвшөөрөгдөхгүй байна.`);
-        continue;
-      }
-      if (file.size > MAX_ATTACHMENT_SIZE) {
-        setError(`"${file.name}" 5MB-аас том байна.`);
-        continue;
-      }
-      valid.push(file);
-    }
-
-    if (valid.length > 0) {
-      setNewAssessmentFiles((prev) => [...prev, ...valid]);
-      setError("");
-    }
-  };
-
-  const removeAssessmentFile = (fileId) => {
-    setAssessmentFiles((prev) => prev.filter((file) => file._id !== fileId));
-    setRemovedAssessmentFileIds((prev) =>
-      prev.includes(fileId) ? prev : [...prev, fileId]
+  const removeExistingImage = (riskId, imageId) => {
+    setRisks((prev) =>
+      prev.map((risk) =>
+        risk.id === riskId
+          ? {
+              ...risk,
+              images: risk.images.filter((id) => id !== imageId),
+              existingImages: risk.existingImages.filter((image) => image.id !== imageId),
+            }
+          : risk
+      )
     );
+    setSaved(false);
   };
 
-  const uploadAssessmentFiles = async (files) => {
-    if (files.length === 0) return [];
+  const filteredRisks = risks.filter((risk) =>
+    risk.type.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const uploadRiskAssessmentFiles = async (files) => {
+    if (!files.length) return [];
 
     const formData = new FormData();
-    files.forEach((file) => formData.append("files", file));
+
+    files.forEach((file) => {
+      formData.append("files", file);
+    });
 
     const response = await axios.post(
       `${API_URL}/risk-assessment-files`,
       formData,
-      { headers: { Authorization: `Bearer ${token}` } }
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
     );
 
-    return response.data.fileIds || [];
+    return response.data.fileIds;
   };
 
-  const toggleInsurance = (insuranceId) => {
-    setSelectedInsurance((prev) =>
-      prev.includes(insuranceId)
-        ? prev.filter((item) => item !== insuranceId)
-        : [...prev, insuranceId]
+  const filteredInsurance = insurance.filter((item) => {
+    const query = search.toLowerCase();
+    const categoryText = Array.isArray(item.category)
+      ? item.category.join(" ")
+      : item.category || "";
+    return (
+      (item.name || "").toLowerCase().includes(query) ||
+      (item.description || "").toLowerCase().includes(query) ||
+      categoryText.toLowerCase().includes(query)
     );
-  };
+  });
 
-  // Нэг зургийг /upload руу илгээж, ID-г нь авна
+  // Нэг зургийг /upload руу илгээж, буцсан _id-г авна
   const uploadImages = async (files) => {
     const ids = [];
     for (const file of files) {
       const formData = new FormData();
       formData.append("image", file); // backend-ийн upload.single("image")-тэй ижил нэр
       const res = await axios.post(`${API_URL}/upload`, formData, {
+        // Content-Type-ийг гараар ТАВИХГҮЙ: browser өөрөө boundary-тай тавина
         headers: { Authorization: `Bearer ${token}` },
       });
       ids.push(res.data._id);
@@ -336,515 +307,775 @@ const UpdateAssessment = () => {
     return ids;
   };
 
-  const handleUpdate = async (e) => {
-    e.preventDefault();
-    setError("");
+  const resetForm = () => {
+    setOrganization("");
+    setOrgLocation("");
+    setOrgEmail("");
+    setRisks([initialRisk()]);
+    setSelectedInsurance([]);
+    setExistingAssessmentFiles([]);
+    setFiles([]);
+    setSearchTerm("");
+    setSearch("");
+  };
 
-    if (!org.trim() || !location.trim()) {
-      setError("Байгууллагын нэр болон байршлыг бөглөнө үү.");
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!token || !userId) {
+      setError("Нэвтрээгүй байна. Дахин нэвтэрнэ үү.");
+      return;
+    }
+    if (!organization.trim()) {
+      setError("Байгууллагын нэрээ оруулна уу.");
+      return;
+    }
+    if (!orgLocation.trim()) {
+      setError("Байгууллагын байршлаа оруулна уу.");
       return;
     }
 
+    setLoading(true);
+    setError("");
     try {
-      setSaving(true);
-
-      // 1. Шинэ зураг болон хавсаргасан файлуудыг upload хийнэ
+      // 1. Эрсдэл бүрийн зургийг upload хийж, ID-г нь авна
       const risksPayload = await Promise.all(
-        risks.map(async (risk) => {
-          const uploadedIds = await uploadImages(risk.newFiles);
-
+        risks.map(async ({ id, files: newFiles, existingImages, ...risk }) => {
+          const newImageIds = await uploadImages(newFiles || []);
           return {
-            name: risk.name,
-            type: risk.type,
+            ...risk,
             score: Number(risk.score),
-            description: risk.description,
-            location: risk.location,
-            level: getLevel(Number(risk.score)),
-            images: [...risk.images, ...uploadedIds],
+            level: getRiskLevel(Number(risk.score)),
+            // Хуучин зураг + шинээр upload хийсэн зургийн ID-г хамтад нь хадгална.
+            images: [...(risk.images || []), ...newImageIds],
           };
         })
       );
-      const newFileIds = await uploadAssessmentFiles(newAssessmentFiles);
 
-      // 2. Үнэлгээг шинэчилнэ
+      // Хуучин PDF-үүдийг хэвээр үлдээж, шинээр нэмсэн PDF-үүдийг upload хийнэ.
+      const newFileIds = files.length > 0
+        ? await uploadRiskAssessmentFiles(files)
+        : [];
       const payload = {
-        organization: org.trim(),
-        location: location.trim(),
-        orgEmail: orgEmail.trim(),
+        organization: organization.trim(),
         selectedInsurance,
-        riskAssessmentFile: [
-          ...assessmentFiles.map((file) => file._id),
-          ...newFileIds,
-        ],
+        riskAssessmentFile: [...existingAssessmentFiles, ...(newFileIds || [])],
+        orgEmail: orgEmail.trim(),
+        user: userId,
+        location: orgLocation.trim(),
         risks: risksPayload,
       };
 
-      const response = await axios.put(
-        `${API_URL}/riskAssessments/${id}`,
-        payload,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      // Засварлах үйлдэл: POST биш PUT.
+      await axios.put(`${API_URL}/riskAssessments/${id}`, payload, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-      await Promise.all(
-        removedAssessmentFileIds.map((fileId) =>
-          axios.delete(`${API_URL}/risk-assessment-files/${fileId}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          })
-        )
-      );
-
-      setAssessment(response.data);
-      alert("Эрсдэлийн үнэлгээг амжилттай шинэчиллээ.");
-      navigate(-1);
+      // Шинэ upload-уудыг одоо хадгалагдсан зураг/файл гэж state-д шилжүүлнэ.
+      setFiles([]);
+      setExistingAssessmentFiles(payload.riskAssessmentFile);
+      setRisks(risksPayload.map((risk) => ({
+        ...risk,
+        existingImages: (risk.images || []).map((imageId) => ({
+          id: imageId,
+          url: `${API_URL}/images/${imageId}`,
+        })),
+        files: [],
+      })));
+      setSaved(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      console.error("Шинэчлэхэд алдаа:", err);
+      setSaved(false);
       setError(
         err.response?.data?.message ||
-          "Шинэчлэхэд алдаа гарлаа. Backend API-гаа шалгана уу."
+          (err.code === "ERR_NETWORK"
+            ? "Сервертэй холбогдож чадсангүй."
+            : "Алдаа гарлаа.")
       );
     } finally {
-      setSaving(false);
+      setLoading(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-gray-500">
-        Мэдээлэл ачаалж байна...
-      </div>
-    );
-  }
-
-  if (!assessment && error) {
-    return (
-      <div className="mx-auto max-w-3xl p-8">
-        <p className="text-red-600">{error}</p>
-        <button
-          onClick={() => navigate(-1)}
-          className="mt-4 flex items-center gap-2 rounded-lg border px-4 py-2"
-        >
-          <ArrowLeft size={18} />
-          Буцах
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:pl-85 lg:pr-20">
-      <div className="mx-auto max-w-5xl">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="mb-3 text-sm text-gray-400">
-            Админ / Эрсдэлийн үнэлгээ /
-            <span className="ml-1 font-medium text-red-500">Шинэчлэх</span>
-          </div>
+    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto w-full min-w-0 space-y-7 p-4 sm:p-6 md:px-8 lg:p-10 lg:pl-85 lg:pr-20">
+        {/* PAGE HEADER */}
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="mb-2 flex items-center gap-2 text-sm text-gray-400">
+              <ClipboardList size={16} />
+              <span>Админ</span>
+              <span>/</span>
+              <span className="text-red-600">Эрсдэлийн үнэлгээ</span>
+            </div>
 
-          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-            Эрсдэлийн үнэлгээг шинэчлэх
-          </h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Байгууллага, даатгал болон эрсдэлийн мэдээллийг засварлана.
-          </p>
+            <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
+              Эрсдэлийн үнэлгээ засах
+            </h1>
+
+            <p className="mt-2 text-sm text-gray-500">
+              Байгууллагын эрсдэлийг бүртгэж, үнэлгээнүүдээ нэг дор удирдаарай.
+            </p>
+          </div>
+{/* 
+          <button
+            type="button"
+            onClick={addRisk}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-red-200 transition hover:-translate-y-0.5 hover:bg-red-700 active:translate-y-0"
+          >
+            <Plus size={19} />
+            Эрсдэл нэмэх
+          </button> */}
         </div>
 
-        <form onSubmit={handleUpdate} className="space-y-6">
-          {/* Байгууллагын мэдээлэл */}
-          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
-            <h2 className="mb-5 flex items-center gap-2 text-lg font-bold text-gray-900">
-              <Building2 className="text-red-500" size={22} />
-              Байгууллагын мэдээлэл
-            </h2>
+        {/* SUCCESS (хуудасны дээд хэсэгт, form цэвэрлэгдсэний дараа харагдана) */}
+        {saved && (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+          >
+            <CheckCircle2 size={20} className="shrink-0" />
+            <p className="font-bold">Эрсдэлийн үнэлгээ амжилттай шинэчлэгдлээ!</p>
+          </div>
+        )}
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Байгууллагын нэр
-                </label>
-                <input
-                  value={org}
-                  onChange={(e) => setOrg(e.target.value)}
-                  required
-                  placeholder="Байгууллагын нэр"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-50"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Байршил
-                </label>
-                <div className="relative">
-                  <MapPinned
-                    size={18}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
-                  <input
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    required
-                    placeholder="Байгууллагын байршил"
-                    className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-4 outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-50"
-                  />
-                </div>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
-                  Байгууллагын имэйл
-                </label>
-                <input
-                  type="email"
-                  value={orgEmail}
-                  onChange={(e) => setOrgEmail(e.target.value)}
-                  placeholder="Байгууллагын имэйл"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-50"
-                />
-              </div>
+        {/* SUMMARY CARDS */}
+        <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <ShieldAlert size={24} />
             </div>
-          </section>
-
-          {/* Даатгалын бүтээгдэхүүн */}
-          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
-            <h2 className="mb-2 flex items-center gap-2 text-lg font-bold text-gray-900">
-              <ShieldCheck className="text-red-500" size={22} />
-              Сонгосон даатгал
-            </h2>
-            <p className="mb-5 text-sm text-gray-500">
-              Шаардлагатай бүтээгдэхүүнүүдийг сонгоно уу.
-            </p>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Бүтээгдэхүүн хайх..."
-              className="mb-4 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-            />
-
-            {insuranceProducts.length === 0 ? (
-              <p className="text-sm text-gray-400">
-                Даатгалын бүтээгдэхүүн олдсонгүй.
+            <div>
+              <p className="text-sm text-gray-500">Нийт үнэлгээ</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">
+                {risks.length}
               </p>
-            ) : (
-              <div className="grid max-h-80 gap-3 overflow-auto sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                {filteredData.map((product) => (
-                  <label
-                    key={product._id}
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
-                      selectedInsurance.includes(product._id)
-                        ? "border-red-300 bg-red-50"
-                        : "border-gray-200 hover:border-gray-300"
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedInsurance.includes(product._id)}
-                      onChange={() => toggleInsurance(product._id)}
-                      className="mt-1 accent-red-500"
-                    />
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-gray-800">
-                        {product.name}
-                      </span>
-                    </span>
-                  </label>
-                ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+              <Activity size={24} />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Дундаж эрсдэлийн оноо</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">
+                {Math.round(
+                  risks.reduce((sum, risk) => sum + Number(risk.score), 0) /
+                    Math.max(risks.length, 1)
+                )}
+                <span className="ml-1 text-sm font-medium text-gray-400">
+                  /100
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <CheckCircle2 size={24} />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Маш их эрсдэл</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">
+                {risks.filter((risk) => Number(risk.score) > 60).length}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          {/* ORGANIZATION */}
+          <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="mb-5 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                <ClipboardList size={21} />
               </div>
-            )}
-          </section>
-
-          {/* Хавсаргасан файл */}
-          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
-            <h2 className="mb-2 flex items-center gap-2 text-lg font-bold text-gray-900">
-              <FileText className="text-red-500" size={22} />
-              Эрсдэлийн үнэлгээний файл
-            </h2>
-            <p className="mb-5 text-sm text-gray-500">
-              PDF, Word, Excel эсвэл зураг файл оруулж болно. Нэг файл 5MB хүртэл.
-            </p>
-
-            {(assessmentFiles.length > 0 || newAssessmentFiles.length > 0) && (
-              <div className="mb-4 space-y-2">
-                {assessmentFiles.map((file) => {
-                  const fileName = file.originalName || file.name;
-
-                  return (
-                    <div
-                      key={file._id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3"
-                    >
-                      <span className="min-w-0 truncate text-sm font-medium text-gray-700">
-                        {fileName}
-                      </span>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <a
-                          href={`${API_URL}/risk-assessment-files/${file._id}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`${fileName} нээх`}
-                          className="rounded-lg p-2 text-blue-600 hover:bg-blue-100"
-                        >
-                          <ExternalLink size={17} />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => removeAssessmentFile(file._id)}
-                          aria-label={`${fileName} устгах`}
-                          className="rounded-lg p-2 text-red-500 hover:bg-red-100"
-                        >
-                          <X size={17} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {newAssessmentFiles.map((file, index) => (
-                  <div
-                    key={`${file.name}-${file.lastModified}-${index}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3"
-                  >
-                    <span className="min-w-0 truncate text-sm font-medium text-gray-700">
-                      {file.name}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setNewAssessmentFiles((prev) =>
-                          prev.filter((_, fileIndex) => fileIndex !== index)
-                        )
-                      }
-                      aria-label={`${file.name} устгах`}
-                      className="shrink-0 rounded-lg p-2 text-red-500 hover:bg-red-100"
-                    >
-                      <X size={17} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600">
-              <FileText size={18} />
-              Файл нэмэх
-              <input
-                type="file"
-                accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => {
-                  addAssessmentFiles(e.target.files);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          </section>
-
-          {/* Эрсдэлийн мэдээлэл */}
-          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-gray-900">
-                  Эрсдэлийн мэдээлэл
+                <h2 className="font-bold text-gray-900">
+                  Байгууллагын мэдээлэл
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
-                  Нийт {risks.length} эрсдэл
+                <p className="mt-1 text-xs text-gray-400">
+                  Үнэлгээ хийх байгууллагын нэр
                 </p>
               </div>
             </div>
 
-            {risks.length === 0 && (
-              <div className="rounded-xl border border-dashed border-gray-300 py-10 text-center text-sm text-gray-400">
-                Эрсдэлийн мэдээлэл алга. Эрсдэл нэмэх товчийг дарна уу.
-              </div>
-            )}
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Байгууллагын нэр <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={organization}
+              onChange={(e) => {
+                setOrganization(e.target.value);
+                setSaved(false);
+                setError("");
+              }}
+              placeholder="Байгууллагын нэр оруулна уу"
+              className="mb-4 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
+            />
 
-            <div className="space-y-5">
-              {risks.map((risk, index) => (
-                <div
-                  key={risk._key}
-                  className="rounded-xl border border-gray-200 p-4 sm:p-5"
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Байгууллагын байршил <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={orgLocation}
+              onChange={(e) => {
+                setOrgLocation(e.target.value);
+                setSaved(false);
+                setError("");
+              }}
+              placeholder="Байгууллагын байршил оруулна уу"
+              className="mb-4 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
+            />
+
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Байгууллагын имэйл
+            </label>
+            <input
+              type="email"
+              value={orgEmail}
+              onChange={(e) => {
+                setOrgEmail(e.target.value);
+                setSaved(false);
+                setError("");
+              }}
+              placeholder="Байгууллагын имэйл оруулна уу"
+              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
+            />
+            <div>
+             <label className="my-2 block text-sm font-semibold text-gray-700">
+              Байгууллагын эрсдэлийн үнэлгээний баримт бичиг (PDF) оруулах
+            </label>
+           <label className=" my-2 group flex  cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/70 px-6 py-8 transition hover:border-red-300 hover:bg-red-50/40">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-red-500 shadow-sm transition group-hover:scale-110">
+              <Upload size={22} />
+            </div>
+
+            <div className="text-center">
+              <p className="text-sm font-semibold text-gray-700">
+                Файл оруулах
+              </p>
+              <p className="mt-1 text-xs text-gray-400">
+                Олон файл сонгох боломжтой
+              </p>
+            </div>
+
+           <input
+              type="file"
+              accept=".pdf"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const selectedFiles = Array.from(e.target.files);
+
+                setFiles((prev) => [...prev, ...selectedFiles]);
+
+                e.target.value = "";
+              }}
+            />
+
+          
+              {(existingAssessmentFiles.length > 0 || files.length > 0) && (
+                <div className="mt-3 space-y-2">
+                  {existingAssessmentFiles.map((fileId) => (
+                    <div key={fileId} className="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
+                      <div className="min-w-0 flex-1">
+                        <a
+                          href={`${API_URL}/risk-assessment-files/${fileId}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="break-all text-sm font-medium leading-5 text-blue-600 hover:underline"
+                        >
+                          Хадгалсан PDF файл · {fileId}
+                        </a>
+                        <p className="mt-1 text-xs text-gray-400">Серверээс татаж нээх</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setExistingAssessmentFiles((prev) => prev.filter((id) => id !== fileId))}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50"
+                        aria-label="Хадгалсан PDF файлыг хасах"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  ))}
+                  {files.map((file, index) => (
+                    <div
+                      key={`${file.name}-${index}`}
+                      className="flex items-center gap-3 rounded-lg border border-gray-200 p-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="break-all text-sm font-medium leading-5">
+                          {file.name}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-400">
+                          {(file.size / 1024 / 1024).toFixed(2)} MB
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFiles((prev) => prev.filter((_, i) => i !== index))
+                        }
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50"
+                        aria-label={`${file.name} файлыг устгах`}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+          </label>
+          </div>
+
+
+          </section>
+
+          {/* RISK LIST HEADER */}
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">
+                Эрсдэлийн жагсаалт
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                {risks.length} эрсдэлийн үнэлгээ бүртгэгдсэн
+              </p>
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search
+                size={17}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Эрсдэл хайх..."
+                className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+              />
+            </div>
+          </div>
+
+          {/* RISK CARDS */}
+          <div className="space-y-5">
+            {filteredRisks.map((risk) => {
+              const Icon =
+                risk.type === "Гал түймэр"
+                  ? Flame
+                  : risk.type === "Цахилгаан"
+                  ? Zap
+                  : risk.type === "Үер" || risk.type === "Сантехник"
+                  ? Droplets
+                  : ShieldAlert;
+
+              return (
+                <section
+                  key={risk.id}
+                  className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:border-gray-300 hover:shadow-md"
                 >
-                  <div className="mb-4 flex items-center justify-between">
-                    <h3 className="font-bold text-gray-800">
-                      Эрсдэл #{index + 1}
-                    </h3>
+                  {/* CARD HEADER */}
+                  <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/80 px-5 py-4 sm:px-7">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-600">
+                        <Icon size={21} />
+                      </div>
+
+                      <div>
+                        <h3 className="font-bold text-gray-900">
+                          Эрсдэлийн үнэлгээ{" "}
+                          {risks.findIndex((item) => item.id === risk.id) + 1}
+                        </h3>
+                        <p className="mt-1 text-xs text-gray-400">
+                          Эрсдэлийн мэдээлэл
+                        </p>
+                      </div>
+                    </div>
 
                     <button
                       type="button"
-                      onClick={() => removeRisk(index)}
-                      aria-label="Эрсдэл устгах"
-                      className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                      onClick={() => removeRisk(risk.id)}
+                      disabled={risks.length === 1}
+                      title={
+                        risks.length === 1
+                          ? "Хамгийн багадаа нэг үнэлгээ үлдэнэ"
+                          : "Үнэлгээ устгах"
+                      }
+                      className="flex h-10 w-10 items-center justify-center rounded-xl text-gray-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <Trash2 size={18} />
                     </button>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  {/* CARD BODY */}
+                  <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-7">
+                    {/* TYPE */}
                     <div>
-                      <label className="mb-1.5 block text-sm font-medium text-gray-600">
+                      <label className="mb-2 block text-sm font-semibold text-gray-700">
                         Эрсдэлийн төрөл
                       </label>
-
-                      <select
-                        value={risk.type}
-                        onChange={(e) =>
-                          updateRisk(index, "type", e.target.value)
-                        }
-                        required
-                        className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-50"
-                      >
-                        <option value="" disabled>
-                          Эрсдэлийн төрөл сонгох
-                        </option>
-
-                        {riskTypes.map((type) => (
-                          <option key={type} value={type}>
-                            {type}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="relative">
+                        <select
+                          value={risk.type}
+                          onChange={(e) =>
+                            updateRisk(risk.id, "type", e.target.value)
+                          }
+                          className="w-full appearance-none rounded-xl border border-gray-200 bg-white px-4 py-3 pr-10 text-sm outline-none transition focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                        >
+                          {riskTypes.map((type) => (
+                            <option key={type} value={type}>
+                              {type}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          size={17}
+                          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                        />
+                      </div>
                     </div>
 
-                    <div>
-                      <label className="mb-1.5 block text-sm font-medium text-gray-600">
-                        Эрсдэлийн оноо (0–100)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        value={risk.score}
-                        onChange={(e) =>
-                          updateRisk(
-                            index,
-                            "score",
-                            e.target.value === ""
-                              ? ""
-                              : Math.min(
-                                  100,
-                                  Math.max(0, Number(e.target.value))
-                                )
-                          )
-                        }
-                        required
-                        className="w-full rounded-lg border border-gray-200 px-3 py-2.5 outline-none focus:border-red-400"
-                      />
-                      <p className="mt-1 text-xs text-gray-500">
-                        Түвшин:{" "}
-                        <span className="font-semibold text-red-500">
-                          {risk.score === ""
-                            ? "Оноо оруулна уу"
-                            : getLevel(Number(risk.score))}
-                        </span>
-                      </p>
-                    </div>
-
+                    {/* SCORE */}
                     <div className="sm:col-span-2">
-                      <label className="mb-1.5 block text-sm font-medium text-gray-600">
-                        Тайлбар
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <label className="text-sm font-semibold text-gray-700">
+                          Эрсдэлийн оноо
+                        </label>
+
+                        <span
+                          className={`rounded-lg px-3 py-1.5 text-xs font-bold ${getRiskColor(
+                            Number(risk.score)
+                          )}`}
+                        >
+                          {getRiskLevel(Number(risk.score))}
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl bg-gray-50 p-4 sm:p-5">
+                        <div className="mb-4 flex items-end justify-between">
+                          <span className="text-sm text-gray-500">
+                            Эрсдэлийн түвшин
+                          </span>
+                          <span className="text-3xl font-extrabold text-gray-900">
+                            {risk.score}
+                            <span className="ml-1 text-sm font-medium text-gray-400">
+                              /100
+                            </span>
+                          </span>
+                        </div>
+
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={risk.score}
+                          onChange={(e) =>
+                            updateRisk(risk.id, "score", Number(e.target.value))
+                          }
+                          className="h-2 w-full cursor-pointer appearance-none rounded-full bg-gray-100 accent-red-600"
+                        />
+
+                        <div className="mt-3 flex justify-between text-[11px] font-medium text-gray-400">
+                          <span>0 · Бага</span>
+                          <span>31 · Дунд</span>
+                          <span>41 · Их</span>
+                          <span>61 · Маш их</span>
+                          <span>100</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* DESCRIPTION */}
+                    <div className="sm:col-span-2">
+                      <label className="mb-2 block text-sm font-semibold text-gray-700">
+                        Дэлгэрэнгүй тайлбар
                       </label>
                       <textarea
                         rows={3}
                         value={risk.description}
                         onChange={(e) =>
-                          updateRisk(index, "description", e.target.value)
+                          updateRisk(risk.id, "description", e.target.value)
                         }
-                        placeholder="Эрсдэлийн тайлбар"
-                        className="w-full rounded-lg border border-gray-200 px-3 py-3 outline-none focus:border-red-400"
+                        placeholder="Илэрсэн эрсдэл, шалтгаан болон авах арга хэмжээ..."
+                        className="w-full resize-y rounded-xl border border-gray-200 px-4 py-3 text-sm leading-6 outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:ring-4 focus:ring-red-50"
                       />
                     </div>
 
-                    {/* Зураг */}
+                    {/* IMAGES */}
                     <div className="sm:col-span-2">
-                      <label className="mb-1.5 block text-sm font-medium text-gray-600">
-                        Эрсдэлийн зураг{" "}
-                        <span className="text-xs font-normal text-gray-400">
-                          (нэг зураг дээд тал нь 5MB)
-                        </span>
-                      </label>
-
-                      {(risk.images.length > 0 || risk.newFiles.length > 0) && (
-                        <div className="mb-3 flex flex-wrap gap-3">
-                          {risk.images.map((imageId) => (
-                            <ExistingImage
-                              key={imageId}
-                              image={imageId}
-                              onRemove={() =>
-                                removeExistingImage(index, imageId)
-                              }
-                            />
-                          ))}
-
-                          {risk.newFiles.map((file, fileIndex) => (
-                            <NewImagePreview
-                              key={`${file.name}-${file.lastModified}-${fileIndex}`}
-                              file={file}
-                              onRemove={() => removeNewFile(index, fileIndex)}
-                            />
-                          ))}
+                      
+                      <label className="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/70 px-6 py-8 transition hover:border-red-300 hover:bg-red-50/40">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-red-500 shadow-sm transition group-hover:scale-110">
+                          <Upload size={22} />
                         </div>
-                      )}
 
-                      <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600">
-                        <ImagePlus size={18} />
-                        Зураг нэмэх
+                        <div className="text-center">
+                          <p className="text-sm font-semibold text-gray-700">
+                            Зураг оруулах
+                          </p>
+                          <p className="mt-1 text-xs text-gray-400">
+                            PNG, JPG, WEBP · Олон зураг сонгох боломжтой
+                          </p>
+                          <p className="mt-1 text-xs text-gray-400">
+                            <span className="font-bold text-red-600">*</span> 5MB-аас хэтрэлсэн зураг оруулах боломжгүй
+                            </p>
+                        </div>
+
                         <input
                           type="file"
                           accept="image/*"
                           multiple
                           className="hidden"
                           onChange={(e) => {
-                            addNewFiles(index, e.target.files);
-                            e.target.value = ""; // ижил файлыг дахин сонгох боломжтой болгоно
+                            addFiles(risk.id, e.target.files);
+                            e.target.value = "";
                           }}
                         />
                       </label>
+
+
+                      {(risk.existingImages?.length > 0 || risk.files.length > 0) && (
+                        <div className="mt-3 flex flex-wrap gap-3">
+                          {risk.existingImages?.map((image) => (
+                            <div key={image.id} className="relative h-20 w-auto">
+                              <img
+                                src={image.url}
+                                alt="Хадгалсан эрсдэлийн зураг"
+                                className="h-20 w-auto rounded-lg border border-gray-200 object-cover"
+                                loading="lazy"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removeExistingImage(risk.id, image.id)}
+                                title="Хадгалсан зураг хасах"
+                                className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          ))}
+                          {risk.files.map((file, i) => (
+                            <ImagePreview
+                              key={`${file.name}-${file.lastModified}-${i}`}
+                              file={file}
+                              onRemove={() => removeFile(risk.id, i)}
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
+                </section>
+              );
+            })}
+          </div>
+
+          {/* ADD ANOTHER RISK */}
+          <button
+            type="button"
+            onClick={addRisk}
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-red-200 bg-red-50/50 py-5 text-sm font-bold text-red-600 transition hover:border-red-400 hover:bg-red-50"
+          >
+            <Plus size={20} />
+            Дараагийн эрсдэлийн нэмэх
+          </button>
+
+          {/* INSURANCE PRODUCTS */}
+          <div className="mt-6 rounded-2xl border border-gray-200 bg-white">
+            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+              <div className="flex flex-col justify-between gap-2 border-b border-gray-100 bg-linear-to-r from-gray-50/80 to-white px-5 py-4 sm:flex-row sm:items-center sm:px-7">
+                <div>
+                  <h3 className="text-base font-bold text-gray-900">
+                    Даатгалын бүтээгдэхүүн
+                  </h3>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Тохирох даатгалуудаа сонгоно уу
+                  </p>
                 </div>
-              ))}
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={addRisk}
-                  className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
-                >
-                  <Plus size={18} />
-                  Эрсдэл нэмэх
-                </button>
+                <input
+                  type="text"
+                  placeholder="Бүтээгдэхүүн хайх..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                />
               </div>
-            </div>
-          </section>
 
-          {/* Алдааны мэдээлэл */}
+              {insurance.length > 0 ? (
+                <ul className="max-h-120 divide-y divide-gray-100 overflow-y-auto">
+                  {filteredInsurance.map((item, index) => {
+                    const isSelected = selectedInsurance.includes(item._id);
+
+                    const categories = Array.isArray(item.category)
+                      ? item.category
+                      : item.category
+                      ? [item.category]
+                      : [];
+
+                    return (
+                      <li
+                        key={item._id}
+                        style={{
+                          animation: `insuranceEnter 400ms ease-out ${
+                            index * 60
+                          }ms both`,
+                        }}
+                        className={`group transition-colors duration-300 ${
+                          isSelected
+                            ? "bg-red-50/40"
+                            : "bg-white hover:bg-gray-50"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => {
+                            setSelectedInsurance((prev) =>
+                              prev.includes(item._id)
+                                ? prev.filter((pid) => pid !== item._id)
+                                : [...prev, item._id]
+                            );
+                          }}
+                          className="flex w-full items-center gap-4 px-5 py-4 text-left sm:px-7"
+                        >
+                          <div
+                            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-all duration-300 ${
+                              isSelected
+                                ? "scale-105 bg-red-100 text-red-600"
+                                : "bg-gray-100 text-gray-500 group-hover:bg-red-50 group-hover:text-red-500"
+                            }`}
+                          >
+                            <ShieldCheck
+                              size={22}
+                              strokeWidth={1.8}
+                              className="transition-transform duration-300 group-hover:scale-110"
+                            />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className={`wrap-break-word text-sm font-semibold transition-colors duration-200 sm:text-base ${
+                                isSelected
+                                  ? "text-red-700"
+                                  : "text-gray-900 group-hover:text-red-700"
+                              }`}
+                            >
+                              {item.name || "Нэргүй бүтээгдэхүүн"}
+                            </p>
+
+                            {categories.length > 0 && (
+                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                {categories.map((category, i) => (
+                                  <span
+                                    key={`${category}-${i}`}
+                                    className={`rounded-md px-2 py-1 text-[10px] font-medium transition-colors ${
+                                      isSelected
+                                        ? "bg-red-100 text-red-700"
+                                        : "bg-gray-100 text-gray-500"
+                                    }`}
+                                  >
+                                    {category}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            {item.description && (
+                              <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-gray-500">
+                                {item.description}
+                              </p>
+                            )}
+                          </div>
+
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all duration-300 ${
+                              isSelected
+                                ? "scale-100 rotate-0 border-red-500 bg-red-500 text-white shadow-md shadow-red-500/20"
+                                : "border-gray-200 bg-white text-gray-400 group-hover:scale-105 group-hover:border-red-300 group-hover:text-red-500"
+                            }`}
+                          >
+                            {isSelected ? (
+                              <Check
+                                size={19}
+                                strokeWidth={2.8}
+                                className="animate-[checkPop_250ms_ease-out]"
+                              />
+                            ) : (
+                              <Plus
+                                size={19}
+                                className="transition-transform duration-300 group-hover:rotate-90"
+                              />
+                            )}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="px-5 py-12 text-center sm:px-7">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-50 text-gray-400">
+                    <ShieldCheck size={27} />
+                  </div>
+                  <p className="mt-3 text-sm font-semibold text-gray-700">
+                    Бүтээгдэхүүн олдсонгүй
+                  </p>
+                  <p className="mt-1 text-xs text-gray-400">
+                    Даатгалын бүтээгдэхүүн нэмсний дараа энд харагдана.
+                  </p>
+                </div>
+              )}
+
+              {insurance.length > 0 && (
+                <div className="flex items-center justify-between gap-3 border-t border-gray-100 bg-gray-50/70 px-5 py-3.5 sm:px-7">
+                  <p className="text-xs text-gray-500">Сонгосон бүтээгдэхүүн</p>
+
+                  <span
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-300 ${
+                      selectedInsurance.length > 0
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    {selectedInsurance.length} сонгосон
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ERROR */}
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+              className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
             >
               {error}
             </div>
           )}
 
-          {/* Үйлдлүүд */}
-          <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 font-semibold text-gray-600 transition hover:bg-gray-50"
-            >
-              <ArrowLeft size={18} />
-              Буцах
-            </button>
+          {/* FOOTER ACTIONS */}
+          <div className="mt-7 flex flex-col-reverse gap-3 border-t border-gray-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs leading-5 text-gray-400">
+              Нийт {risks.length} эрсдэлийн үнэлгээ
+              <br />* тэмдэгтэй талбаруудыг заавал бөглөнө.
+            </p>
 
             <button
               type="submit"
-              disabled={saving}
-              className="flex items-center justify-center gap-2 rounded-xl bg-red-500 px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={loading}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-red-200 transition hover:-translate-y-0.5 hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Save size={18} />
-              {saving ? "Хадгалж байна..." : "Өөрчлөлт хадгалах"}
+              {loading ? "Хадгалж байна..." : "Хадгалах"}
             </button>
           </div>
         </form>
@@ -853,4 +1084,4 @@ const UpdateAssessment = () => {
   );
 };
 
-export default UpdateAssessment;
+export default AddRisk;

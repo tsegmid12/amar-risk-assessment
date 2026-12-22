@@ -41,11 +41,11 @@ function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full px-3 pt-3 sm:px-5 lg:px-8">
-      <nav className="mx-auto max-w-8xl rounded-2xl border border-slate-200/80 bg-white/95 shadow-sm backdrop-blur-xl">
+      <nav className="mx-auto max-w-8xl rounded-2xl border border-slate-200/80 bg-white/90 shadow-sm backdrop-blur-xl">
         <div className="flex min-h-17 items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-6">
 
           {/* LOGO */}
-          <NavLink
+          <NavLink 
             to={getPath("insurance-offer")}
             onClick={() => setMenuOpen(false)}
             className="flex shrink-0 items-center gap-2.5"

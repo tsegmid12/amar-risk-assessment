@@ -25,6 +25,8 @@ import {
   AlertCircle,
   ShieldCheck,
   Trash,
+  UserPlus,
+  Plus
 } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -289,8 +291,75 @@ function ImageLightbox({ urls, startIndex = 0, onClose }) {
   );
 }
 
+const Collab = ({collab, onClose}) => {
+
+  if(!collab) return null;
+
+  const [collabName, setCollabName] = useState("");
+
+  return (
+   
+<div
+  className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 p-4 backdrop-blur-sm"
+  onMouseDown={(event) => {
+    if (event.target === event.currentTarget) onClose();
+  }}
+>
+  <div className="w-full max-w-lg animate-in fade-in zoom-in-95 rounded-2xl bg-white p-6 shadow-2xl duration-200">
+
+    {/* Header */}
+    <div className="mb-5 flex items-center justify-between">
+      <div>
+        <h2 className="text-lg font-bold text-gray-900">
+          Хамтрагч нэмэх
+        </h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Хамтран ажиллах хэрэглэгчийн имэйл оруулна уу.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="rounded-xl p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+      >
+        <X size={20} />
+      </button>
+    </div>
+
+    {/* Input */}
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <input
+        type="text"
+        value={collabName}
+        onChange={(e) => setCollabName(e.target.value)}
+        placeholder="Хамтрагчийн нэр эсвэл имэйл..."
+        className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 hover:border-gray-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+      />
+
+      <button
+        type="button"
+        disabled={!collabName.trim()}
+        className="flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+      >
+        <Plus size={18} />
+        Нэмэх
+      </button>
+    </div>
+
+    {/* Footer */}
+    <div className="mt-4 flex items-center gap-2 text-xs text-gray-400">
+      <ShieldCheck size={15} />
+      <span>Зөвхөн Амар даатгалын ажилчид хандах эрхтэй.</span>
+    </div>
+
+  </div>
+</div>
+
+  )
+}
+
 function OrganizationDetails({ organization, onClose }) {
-  // { urls: [...], index: n } эсвэл null
   const [lightbox, setLightbox] = useState(null);
 
   if (!organization) return null;
@@ -554,6 +623,7 @@ export default function Organizations() {
   const [sortBy, setSortBy] = useState("default");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [extendCollab, setExtendCollab] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -880,6 +950,7 @@ export default function Organizations() {
                       <th className="px-5 py-4">Эрсдэлийн оноо</th>
                       <th className="px-5 py-4">Түвшин</th>
                       <th className="px-5 py-4">Үнэлгээний огноо</th>
+                      <th className="px-5 py-4 text-center">Хамтрах</th>
                       <th className="px-5 py-4">Шинэчлэх</th>
                       <th className="px-5 py-4 text-center">Дэлгэрэнгүй</th>
                       <th className="px-5 py-4 text-center">Устгах</th>
@@ -932,8 +1003,18 @@ export default function Organizations() {
                           <RiskBadge level={getRiskLevel(organization.score)} />
                         </td>
 
-                        <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-500">
+                        <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-500 ">
                           {organization.date}
+                        </td>
+
+                        <td>
+                          <button 
+                            type='button' 
+                            onClick={() => setExtendCollab(true)}
+                            className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-700">
+                            <UserPlus size={19} className="text-gray-400 transition hover:text-gray-700" />
+                            Хамтрагч нэмэх
+                          </button>
                         </td>
 
                         <td className="px-5 py-4 text-right">
@@ -1084,7 +1165,7 @@ export default function Organizations() {
           </div>
         </section>
       </div>
-
+      <Collab  collab={extendCollab} onClose={() => setExtendCollab(false)} />
       <OrganizationDetails
         organization={selectedOrganization}
         onClose={() => setSelectedOrganization(null)}

@@ -26,6 +26,7 @@ const AddRisk = () => {
   const [insuranceRates, setInsuranceRates] = useState({});
   const [quantity, setQuantity] = useState({});
   const [manualAmount, setManualAmount] = useState({});
+  
 
   const formatNumber = (v) => {
     const formatted = new Intl.NumberFormat("en-US", { style: "decimal", minimumFractionDigits: 0 }).format(v);
@@ -79,9 +80,9 @@ const AddRisk = () => {
         valuation: valuation[insurance] || 0,
         quantity: quantity[insurance] || 1,
         feePercentage: insuranceRates[insurance] || 0,
-          feeAmount: (valuation[insurance] * (quantity[insurance] || 1) || 0) * (insuranceRates[insurance] || 0) / 100 || manualAmount[insurance] || 0,
+        feeAmount: ((valuation[insurance] * (quantity[insurance] || 1) || 0) * (insuranceRates[insurance] || 0) / 100) || manualAmount[insurance],
         })),
-      user: id,
+      user: id, 
     };
 
 
@@ -209,7 +210,7 @@ const AddRisk = () => {
             />
 
              <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Байгууллагын байршил <span className="text-red-500">*</span>
+              Байгууллагын байршил
             </label>
 
             <input

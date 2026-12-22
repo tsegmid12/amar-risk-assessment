@@ -17,6 +17,11 @@ const PriceOfferSchema = new mongoose.Schema({
         ref: "User",
         required: true,
     },
+    collaborators: {
+        type: [mongoose.Schema.Types.ObjectId],
+        ref: "User",
+        default: [],
+    },
     organization: {
         type: String,
         required: true,

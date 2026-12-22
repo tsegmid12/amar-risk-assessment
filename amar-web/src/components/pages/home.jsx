@@ -1116,7 +1116,7 @@ const compact = new Intl.NumberFormat("en-US", {
         <section>
           <Breadcrumb label="Даатгалын үнийн санал" />
 
-          <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-red-300 via-red-500 to-rose-900 p-6 text-white shadow-xl shadow-red-500/20 sm:p-10">
+          <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-red-400 via-red-500 to-rose-800 p-6 text-white shadow-xl shadow-red-500/20 sm:p-10">
             <div className="pointer-events-none absolute -right-12 -top-12 h-60 w-60 rounded-full bg-white/15 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-16 left-1/4 h-52 w-52 rounded-full bg-orange-300/20 blur-3xl" />
 
@@ -1247,7 +1247,7 @@ const compact = new Intl.NumberFormat("en-US", {
 
                     {/* PRICE */}
                     <div className="mt-auto pt-5">
-                      <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y divide-slate-200  overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-100">
+                      <div className="grid grid-cols-3 divide-x divide-slate-200 overflow-hidden rounded-t-2xl bg-slate-50 ring-1 ring-slate-100">
                         <div className="p-3.5 sm:py-4">
                           <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 sm:text-xs">
                             <Wallet size={13} />
@@ -1263,7 +1263,7 @@ const compact = new Intl.NumberFormat("en-US", {
                             <ShoppingCart size={13} />
                             Тоо хэмжээ
                           </p>
-                          <p className="mt-2 text-sm font-bold text-slate-800 sm:text-lg">
+                          <p className="mt-2 text-xs font-bold text-slate-800 sm:text-base">
                             {item.quantity || 1}
                           </p>
                         </div>
@@ -1273,22 +1273,21 @@ const compact = new Intl.NumberFormat("en-US", {
                             <Percent size={13} />
                             Хувь
                           </p>
-                          <p className="mt-2 text-sm font-bold text-slate-800 sm:text-lg">
+                          <p className="mt-2 text-xs font-bold text-slate-800 sm:text-base">
                             {(Number(item.feePercentage) || "-").toLocaleString(
                               "mn-MN"
                             )}{item.feePercentage && "%" || ""}
                           </p>
                         </div>
-
-                        <div className="bg-green-50 p-3.5 sm:p-4">
-                          <p className="text-[11px] font-medium text-green-500 sm:text-xs">
-                            Хураамж
-                          </p>
-                          <p className="mt-2 text-sm font-bold text-green-600 sm:text-lg">
-                           <Money value={item.feeAmount} className="text-green-600" />
-                          </p>
-                        </div>
                       </div>
+                         <div className="flex items-center bg-green-50 p-3.5 sm:p-4 ring-1 ring-slate-100 rounded-b-2xl">
+                          <span className="font-medium text-green-500 sm:text-lg">
+                            Хураамж :
+                          </span>
+                          <span className="font-bold text-green-600 pl-4 sm:text-xl">
+                           <Money value={item.feeAmount} className="text-green-600" />
+                          </span>
+                        </div>
                     </div>
                   </div>
                 </article>

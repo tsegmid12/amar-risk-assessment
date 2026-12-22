@@ -1,13 +1,5 @@
 
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Navigate,
-  Outlet,
-  useParams,
-  useLocation
-} from "react-router-dom";
+import {BrowserRouter, Routes, Route, Navigate, Outlet, useParams, useLocation} from "react-router-dom";
 import {jwtDecode} from "jwt-decode";
 import {useEffect } from "react"
 
@@ -38,6 +30,7 @@ import PriceOffer from "./components/pages/admin/priceOffer";
 import AllPriceOffer from "./components/pages/admin/allPriceOffer";  
 import AdditionalService from "./components/pages/admin/additionalService"; 
 import EditPriceOffer from "./components/pages/admin/editPriceOffer";
+import NotFound from "./components/pages/notFound";
 
 const ScrollToTop = () => {
  const { pathname } = useLocation();
@@ -49,6 +42,26 @@ const ScrollToTop = () => {
 // ======================================
 // ADMIN ROUTE PROTECTION
 // ======================================
+
+const ProtectedRoutes = () => {
+    const token = localStorage.getItem("token");
+    if( !token) {
+      window.location.href = "/admin/login";
+      return false;
+    }
+
+    try{
+      if( jwtDecode(token).role !== "superadmin") {
+        window.location.href = "/admin";
+        return false;
+      }
+    }
+    catch(error) {
+      return false;
+    }
+    return true;
+  } 
+
 function ProtectedRoute() {
 
   useEffect(() => {
@@ -113,7 +126,9 @@ function CustomerLayout() {
   return (
     <>
       <Navbar />
-      <Outlet />
+      <div >
+        <Outlet />
+      </div>
       <Footer />
     </>
   );
@@ -152,111 +167,41 @@ function AppContent() {
       {/* ADMIN PAGES - PROTECTED */}
       <Route element={<ProtectedRoute />}>
         <Route path="/admin" element={<AdminLayout />}>
-
           <Route index element={<Admin />} />
-
-          <Route
-            path="insurances"
-            element={<Insurances />}
-          />
-
-          <Route
-            path="add-risk"
-            element={<AddRisk />}
-          />
-
-          <Route
-            path="add-insurance"
-            element={<AddInsurance />}
-          />
-
-          <Route path="additional-services" element={<AdditionalService />} />
-
-          <Route
-            path="all-risk-assessment"
-            element={<AllRiskAssessment />}
-          />
-
+          <Route path="insurances" element={<Insurances />}/>
+          <Route path="add-risk" element={<AddRisk />}/>
+          <Route path="all-risk-assessment" element={<AllRiskAssessment />}/>
           <Route path="price-offers" element={<PriceOffer />}/>
-
           <Route path="edit-price-offer/:id" element={<EditPriceOffer />}/>
-
           <Route path="all-price-offers" element={<AllPriceOffer />}/>
+          <Route path="update-assessment/:id" element={<UpdateAssessment />}/>
 
-          <Route path="update-assessment/:id" element={<UpdateAssessment />}
-          />
+          <Route element={<ProtectedRoutes />}>
+            <Route path ="manage-users" element={<ManageUsers />} />
+            <Route path="products" element={<Products />}/>
+            <Route path="edit-insurances/:id" element={<EditInsurances />}/>
+            <Route path="add-insurance" element={<AddInsurance />}/>
+            <Route path="additional-services" element={<AdditionalService />} />
+        </Route>
 
-          <Route path="edit-insurances/:id" element={<EditInsurances />}
-          />
-
-          <Route path="products" element={<Products />}
-          />
-
-          <Route path ="manage-users" element={<ManageUsers />} />
-
-          <Route
-            path="*"
-            element={<Navigate to="/admin" replace />}
-          />
+          <Route path="*" element={<Navigate to="/admin" replace />}/>
         </Route>
       </Route>
 
       {/* ------------------------------ */}
       {/* CUSTOMER PAGES - PUBLIC */}
       {/* ------------------------------ */}
-      <Route path="/:id" element={<CustomerLayout />}>
-        <Route
-          index
-          element={
-            <Navigate
-              to="insurance-offer"
-              replace
-            />
-          }
-        />
+     <Route path="/:id" element={<CustomerLayout />}>
+      <Route index element={<Navigate to="insurance-offer" replace />} />
+      <Route path="insurance-offer" element={<Home />} />
+      <Route path="riskAssesment" element={<RiskAssesment />} />
+      <Route path="insurances" element={<Insurances />} />
+      <Route path="additional" element={<Additional />} />
+      <Route path="*" element={<NotFound />} />
+    </Route>
 
-        <Route
-          path="insurance-offer"
-          element={<Home />}
-        />
-
-        <Route
-          path="riskAssesment"
-          element={<RiskAssesment />}
-        />
-
-        <Route
-          path="insurances"
-          element={<Insurances />}
-        />
-
-        <Route
-          path="additional"
-          element={<Additional />}
-        />
-
-        <Route
-          path="*"
-          element={
-            <Navigate
-              to="insurance-offer"
-              replace
-            />
-          }
-        />
-      </Route>
-
-      {/* Үндсэн зам */}
-      <Route
-        path="/"
-        element={<Navigate to={`/${id}/insurances`} replace />} 
-      />
-
-      {/* Бусад зам */}
-      <Route
-        path="*"
-        element={<Navigate to="/admin/login" replace />}
-      />
+    <Route path="/" element={<Navigate to={`/${id}/insurances`} replace />} />
+    <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

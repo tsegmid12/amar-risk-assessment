@@ -34,6 +34,11 @@
         ref: "User",
         required: true,
       },
+      collaborators: {
+        type: [mongoose.Schema.Types.ObjectId],
+        ref: "User",
+        default: [],
+      },
       location: {
           type:String,
           required:true

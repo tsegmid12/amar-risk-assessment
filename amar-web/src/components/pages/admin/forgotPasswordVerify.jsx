@@ -37,7 +37,9 @@ const ForgotPasswordVerify = () => {
 
 
         if (response.data.success) {
-            navigate('/admin/reset-password', { state: { email: location.state.email } });
+            navigate('/admin/reset-password', {
+                state: { email, resetToken: response.data.resetToken },
+            });
         }
     }
     catch (err) {

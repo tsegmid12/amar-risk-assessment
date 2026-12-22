@@ -679,7 +679,7 @@ function RiskCard({ item, onViewImage }) {
                   src={url}
                   alt={`${item.name} ${index + 1}`}
                   loading="lazy"
-                  className="h-20 w-20 object-cover transition hover:scale-105 hover:opacity-90"
+                  className="h-20 w-auto object-cover transition hover:scale-105 hover:opacity-90"
                 />
               </button>
             ))}
