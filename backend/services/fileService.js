@@ -1,6 +1,6 @@
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
-const RiskImage = require('../models/riskImage');
+const RiskImage = require('../models/RiskImage');
 const mongoose = require('mongoose');
 
 const decodeOriginalFilename = (filename) => {

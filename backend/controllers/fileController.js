@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const RiskImage = require('../models/riskImage');
+const RiskImage = require('../models/RiskImage');
 const File = require('../models/riskAssessmentFile');
 const { getBucket, decodeOriginalFilename, saveImage } = require('../services/fileService');
 

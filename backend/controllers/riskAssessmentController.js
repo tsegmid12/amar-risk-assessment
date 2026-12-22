@@ -1,5 +1,5 @@
 const RiskAssessment = require('../models/riskAssessment');
-const RiskImage = require('../models/riskImage');
+const RiskImage = require('../models/RiskImage');
 const { getBucket, decodeOriginalFilename } = require('../services/fileService');
 
 async function createAssessment(req, res) {
