@@ -4,7 +4,7 @@ const verifyToken = require('../middleware/verifyToken');
 
 router.post('/price-offers', verifyToken, controller.createOffer);
 router.get('/all-price-offers', verifyToken, controller.listOffers);
-router.get('/priceOffers/:id', verifyToken, controller.getOffer);
+router.get('/priceOffers/:id', controller.getOffer);
 router.put('/priceOffers/:id', verifyToken, controller.updateOffer);
 router.delete('/priceOffers/:id', verifyToken, controller.deleteOffer);
 
