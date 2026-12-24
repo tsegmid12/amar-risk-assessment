@@ -31,6 +31,7 @@ import AllPriceOffer from "./components/pages/admin/allPriceOffer";
 import AdditionalService from "./components/pages/admin/additionalService"; 
 import EditPriceOffer from "./components/pages/admin/editPriceOffer";
 import NotFound from "./components/pages/notFound";
+import Partners from "./components/pages/admin/partners";
 
 const ScrollToTop = () => {
  const { pathname } = useLocation();
@@ -43,23 +44,23 @@ const ScrollToTop = () => {
 // ADMIN ROUTE PROTECTION
 // ======================================
 
-const ProtectedRoutes = () => {
+const ProtectedAdminRoute = () => {
     const token = localStorage.getItem("token");
+    const decoded = jwtDecode(token);
     if( !token) {
-      window.location.href = "/admin/login";
-      return false;
+      return <Navigate to="/admin/login" replace />;
     }
 
     try{
-      if( jwtDecode(token).role !== "superadmin") {
-        window.location.href = "/admin";
-        return false;
+      if( decoded.role !== "superadmin") {
+        return <Navigate to="/admin" replace />;
       }
     }
     catch(error) {
-      return false;
+      localStorage.removeItem("token");
+      return <Navigate to="/admin/login" replace />;
     }
-    return true;
+    return <Outlet />;
   } 
 
 function ProtectedRoute() {
@@ -126,9 +127,7 @@ function CustomerLayout() {
   return (
     <>
       <Navbar />
-      <div >
-        <Outlet />
-      </div>
+      <Outlet />
       <Footer />
     </>
   );
@@ -175,14 +174,15 @@ function AppContent() {
           <Route path="edit-price-offer/:id" element={<EditPriceOffer />}/>
           <Route path="all-price-offers" element={<AllPriceOffer />}/>
           <Route path="update-assessment/:id" element={<UpdateAssessment />}/>
+          <Route path="partners" element={<Partners />} />
 
-          <Route element={<ProtectedRoutes />}>
+          <Route element={<ProtectedAdminRoute />}>
             <Route path ="manage-users" element={<ManageUsers />} />
             <Route path="products" element={<Products />}/>
             <Route path="edit-insurances/:id" element={<EditInsurances />}/>
             <Route path="add-insurance" element={<AddInsurance />}/>
             <Route path="additional-services" element={<AdditionalService />} />
-        </Route>
+          </Route>
 
           <Route path="*" element={<Navigate to="/admin" replace />}/>
         </Route>
