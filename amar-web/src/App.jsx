@@ -31,7 +31,7 @@ import AllPriceOffer from "./components/pages/admin/allPriceOffer";
 import AdditionalService from "./components/pages/admin/additionalService"; 
 import EditPriceOffer from "./components/pages/admin/editPriceOffer";
 import NotFound from "./components/pages/notFound";
-import Partners from "./components/pages/admin/partners";
+// import Partners from "./components/pages/admin/partners";
 
 const ScrollToTop = () => {
  const { pathname } = useLocation();
@@ -174,7 +174,7 @@ function AppContent() {
           <Route path="edit-price-offer/:id" element={<EditPriceOffer />}/>
           <Route path="all-price-offers" element={<AllPriceOffer />}/>
           <Route path="update-assessment/:id" element={<UpdateAssessment />}/>
-          <Route path="partners" element={<Partners />} />
+          {/* <Route path="partners" element={<Partners />} /> */}
 
           <Route element={<ProtectedAdminRoute />}>
             <Route path ="manage-users" element={<ManageUsers />} />
