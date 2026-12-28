@@ -1,0 +1,124 @@
+@reference "../../../index.css";
+.proposal,
+.proposal-modal,
+.proposal-print {
+  overflow-wrap: anywhere;
+  .panel {
+    @apply min-w-0 rounded-2xl border border-[#e7e9ee] bg-white shadow-[0_2px_4px_#10182804];
+  }
+  .muted {
+    color: #667085;
+  }
+  .heading {
+    @apply flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#101828];
+  }
+  .heading svg {
+    @apply size-5 text-[#e31927];
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .action {
+    @apply inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-[10px] border border-[#e7e9ee] bg-white px-3 text-[13px] font-semibold text-[#475467] shadow-xs transition-colors hover:bg-gray-50 focus-within:ring-2 focus-within:ring-red-200 sm:px-4;
+  }
+  .primary {
+    @apply border-[#e31927] bg-[#e31927] text-white hover:bg-[#c51624];
+  }
+  :is(button, a, input, select) {
+    scroll-margin-block: 130px;
+  }
+  :focus-visible {
+    outline: 2px solid #e31927;
+    outline-offset: 2px;
+  }
+}
+.proposal {
+  .wrap {
+    @apply mx-auto max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .dashboard {
+    @apply space-y-5 py-6 sm:py-8;
+  }
+  .analysis-grid {
+    @apply grid gap-5 lg:grid-cols-[3fr_2fr];
+  }
+  th,
+  td {
+    @apply border-t border-[#e7e9ee] px-2 py-4 first:pl-5 last:pr-5;
+  }
+  th {
+    @apply py-3 text-xs font-semibold;
+  }
+}
+html:has(.proposal-modal[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.proposal-modal {
+  color: #101828;
+  background: white;
+  overscroll-behavior: contain;
+}
+.proposal-modal::backdrop {
+  background: rgb(16 24 40 / 0.4);
+}
+.proposal-drawer {
+  margin-left: auto;
+  width: min(100%, 520px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overflow-y: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .proposal-drawer[open] {
+    animation: proposal-in 0.2s ease-out;
+  }
+}
+@keyframes proposal-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.proposal-print {
+  display: none;
+}
+@media print {
+  body:has(.proposal-print):not(:has(#invoice-print-root))
+    > *:not(.proposal-print) {
+    display: none !important;
+  }
+  .proposal-print {
+    display: block;
+    font:
+      10pt/1.5 Arial,
+      sans-serif;
+    color: #101828;
+  }
+  .proposal-print h2,
+  .proposal-print h3 {
+    break-after: avoid;
+  }
+  .proposal-print tr {
+    break-inside: avoid;
+  }
+  .proposal-print th,
+  .proposal-print td {
+    border-bottom: 1px solid #ddd;
+    padding: 7px 4px;
+  }
+  html:has(.proposal-modal[open]) {
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+}

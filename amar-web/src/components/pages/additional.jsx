@@ -23,15 +23,8 @@ const AdditionalService = () => {
   const [error, setError] = useState("");
 
   // Нэмэлт үйлчилгээ татах
-  const fetchServices = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await axios.get(
-        `${API_URL}/additional-services`
-      );
-
+  const fetchServices = (signal) => {
+    axios.get(`${API_URL}/additional-services`, { signal }).then((response) => {
       const result = response.data;
 
       const items = Array.isArray(result)
@@ -43,7 +36,8 @@ const AdditionalService = () => {
       }
 
       setServices(items);
-    } catch (err) {
+    }).catch((err) => {
+      if (axios.isCancel(err)) return;
       console.error("Нэмэлт үйлчилгээ татах алдаа:", err);
 
       setError(
@@ -51,13 +45,15 @@ const AdditionalService = () => {
         err.message ||
         "Нэмэлт үйлчилгээний мэдээлэл татаж чадсангүй."
       );
-    } finally {
-      setLoading(false);
-    }
+    }).finally(() => {
+      if (!signal?.aborted) setLoading(false);
+    });
   };
 
   useEffect(() => {
-    fetchServices();
+    const controller = new AbortController();
+    fetchServices(controller.signal);
+    return () => controller.abort();
   }, []);
 
   // Хайлт
@@ -103,13 +99,17 @@ const AdditionalService = () => {
             Мэдээлэл татахад алдаа гарлаа
           </h2>
 
-          <p className="mt-3 wrap-break-words text-sm leading-6 text-gray-500">
+          <p className="mt-3 wrap-anywhere text-sm leading-6 text-gray-500">
             {error}
           </p>
 
           <button
             type="button"
-            onClick={fetchServices}
+            onClick={() => {
+              setLoading(true);
+              setError("");
+              fetchServices();
+            }}
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700"
           >
             <RefreshCw size={16} />
@@ -121,11 +121,11 @@ const AdditionalService = () => {
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa]">
-      <div className="mx-auto w-full min-w-0 space-y-7 p-4 sm:p-6 md:px-8 lg:p-10 lg:pl-85 lg:pr-85">
+    <main className="min-h-screen bg-[#f7f8fa] wrap-anywhere">
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
 
         {/* Header */}
-        <header className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="mb-3 flex items-center gap-2">
               <ShieldCheck className="h-5 text-red-600" />
@@ -145,8 +145,8 @@ const AdditionalService = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
+          <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
               <Package size={22} />
             </div>
 
@@ -162,17 +162,6 @@ const AdditionalService = () => {
           </div>
         </header>
 
-        {/* Summary */}
-        <section className="">
-          <SummaryCard
-            icon={Package}
-            label="Нийт үйлчилгээ"
-            value={services.length}
-            tag="Үйлчилгээ"
-            color="red"
-          />
-        </section>
-
         {/* Search */}
         <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="relative">
@@ -185,8 +174,9 @@ const AdditionalService = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Нэмэлт үйлчилгээний нэрээр хайх..."
-              className="h-12 w-full rounded-xl border border-gray-200 bg-gray-50 pl-11 pr-11 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-red-300 focus:bg-white focus:ring-4 focus:ring-red-50"
+              aria-label="Нэмэлт үйлчилгээний нэрээр хайх"
+              placeholder="Үйлчилгээ хайх…"
+              className="h-12 min-w-0 w-full rounded-xl border border-gray-200 bg-gray-50 px-11 text-base sm:text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-red-300 focus:bg-white focus:ring-4 focus:ring-red-50"
             />
 
             {search && (
@@ -194,14 +184,14 @@ const AdditionalService = () => {
                 type="button"
                 onClick={() => setSearch("")}
                 aria-label="Хайлтыг цэвэрлэх"
-                className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-200"
+                className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-200"
               >
                 <X size={16} />
               </button>
             )}
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-4">
             <p className="text-sm text-gray-500">
               Нийт{" "}
               <span className="font-semibold text-gray-900">
@@ -235,7 +225,7 @@ const AdditionalService = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+          <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 ">
             {filteredServices.map((service, index) => {
               const isActive = active === service._id;
 
@@ -248,8 +238,8 @@ const AdditionalService = () => {
                   }}
                 >
                   <div className="p-4 sm:p-5">
-                    <div className="flex items-center gap-3 sm:gap-4">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 transition group-hover:scale-105 sm:h-14 sm:w-14">
+                    <div className="flex items-start gap-2 sm:gap-3">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 transition group-hover:scale-105 sm:size-11">
                         <ShieldCheck size={25} />
                       </div>
 
@@ -260,7 +250,7 @@ const AdditionalService = () => {
                           </span>
                         </div>
 
-                        <h3 className={`${isActive ? "line-clamp-none duration-300" : "line-clamp-2 duration-300"} wrap-break-word text-sm font-semibold leading-6 text-gray-900 transition group-hover:text-red-700 sm:text-base`}>
+                        <h3 className={`${isActive ? "line-clamp-none duration-300" : "line-clamp-2 duration-300"} wrap-anywhere text-sm font-semibold leading-6 text-gray-900 transition group-hover:text-red-700 sm:text-base`}>
                           {service.name}
                         </h3>
                       </div>
@@ -271,7 +261,7 @@ const AdditionalService = () => {
                           setActive(isActive ? null : service._id)
                         }
                         aria-expanded={isActive}
-                        aria-label="Дэлгэрэнгүй харах"
+                        aria-label={(isActive ? "Хураах " : "Дэлгэрэнгүй харах ") + service.name}
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
                           isActive
                             ? "border-red-100 bg-red-50 text-red-600"
@@ -287,17 +277,9 @@ const AdditionalService = () => {
                       </button>
                     </div>
 
-                    <div
-                      className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-in-out ${
-                        isActive
-                          ? "mt-4 grid-rows-[1fr] opacity-100"
-                          : "mt-0 grid-rows-[0fr] opacity-0"
-                      }`}
-                    >
-                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50/70 px-4 py-3 sm:px-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 bg-gray-50/70 px-4 py-1 sm:px-5">
                     <span className="flex items-center gap-1.5 text-xs text-gray-400">
                       <CheckCircle2
                         size={14}
@@ -311,7 +293,7 @@ const AdditionalService = () => {
                       onClick={() =>
                         setActive(isActive ? null : service._id)
                       }
-                      className="flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:gap-2.5 hover:text-red-700"
+                      className="flex min-h-10 items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:gap-2.5 hover:text-red-700"
                     >
                       {isActive ? "Хураах" : "Судлах"}
                       <ArrowUpRight size={15} />
@@ -354,7 +336,7 @@ const AdditionalService = () => {
 
         {/* Footer */}
         <footer className="mt-8 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50/70 p-4 sm:items-center">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 shadow-sm">
+          <div className="hidden size-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 shadow-sm sm:flex">
             <Sparkles size={19} />
           </div>
 
@@ -384,54 +366,6 @@ const AdditionalService = () => {
         }
       `}</style>
     </main>
-  );
-};
-
-const SummaryCard = ({
-  icon: Icon,
-  label,
-  value,
-  tag,
-  color,
-  className = "",
-}) => {
-  const styles = {
-    red: {
-      icon: "bg-red-50 text-red-600",
-      tag: "bg-red-50 text-red-700",
-    },
-    green: {
-      icon: "bg-green-50 text-green-600",
-      tag: "bg-green-50 text-green-700",
-    },
-    blue: {
-      icon: "bg-blue-50 text-blue-600",
-      tag: "bg-blue-50 text-blue-700",
-    },
-  };
-
-  const style = styles[color] || styles.red;
-
-  return (
-    <div className={`group rounded-2xl border border-gray-200 bg-white p-3 transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-5 ${className}`}>
-      <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${style.icon}`}>
-          <Icon size={23} />
-        </div>
-
-        <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold sm:text-xs ${style.tag}`}>
-          {tag}
-        </span>
-      </div>
-
-      <p className="mt-4 text-xl font-bold text-gray-900 sm:mt-5 sm:text-2xl">
-        {value}
-      </p>
-
-      <p className="mt-1 text-[11px] leading-4 text-gray-500 sm:text-sm">
-        {label}
-      </p>
-    </div>
   );
 };
 

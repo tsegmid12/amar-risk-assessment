@@ -1,5 +1,6 @@
 
 import { useState, useMemo, useEffect } from "react";
+import { useMatch } from "react-router-dom";
 import axios from "axios";
 import {
   Search, ShieldCheck, Building2, Flame, Activity, Car,
@@ -100,6 +101,7 @@ const colorStyles = {
 };
 
 const Insurances = () => {
+  const admin = useMatch("/admin/insurances");
   const [active, setActive] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Бүгд");
@@ -108,12 +110,8 @@ const Insurances = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchInsurances = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await axios.get(`${API_URL}/insurance-products`);
+  const fetchInsurances = (signal) => {
+    axios.get(`${API_URL}/insurance-products`, { signal }).then((response) => {
       const result = response.data;
 
       const items = Array.isArray(result)
@@ -125,20 +123,23 @@ const Insurances = () => {
       }
 
       setInitialInsurances(items.map(normalizeInsurance));
-    } catch (err) {
+    }).catch((err) => {
+      if (axios.isCancel(err)) return;
       console.error("Даатгал татах алдаа:", err);
       setError(
         err.response?.data?.message ||
         err.message ||
         "Даатгалын мэдээлэл татаж чадсангүй."
       );
-    } finally {
-      setLoading(false);
-    }
+    }).finally(() => {
+      if (!signal?.aborted) setLoading(false);
+    });
   };
 
   useEffect(() => {
-    fetchInsurances();
+    const controller = new AbortController();
+    fetchInsurances(controller.signal);
+    return () => controller.abort();
   }, []);
 
   const data = useMemo(() => {
@@ -201,12 +202,16 @@ const Insurances = () => {
           <h2 className="mt-5 text-xl font-bold text-gray-900">
             Мэдээлэл татахад алдаа гарлаа
           </h2>
-          <p className="mt-3 wrap-break-word text-sm leading-6 text-gray-500">
+          <p className="mt-3 wrap-anywhere text-sm leading-6 text-gray-500">
             {error}
           </p>
           <button
             type="button"
-            onClick={fetchInsurances}
+            onClick={() => {
+              setLoading(true);
+              setError("");
+              fetchInsurances();
+            }}
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700"
           >
             <RefreshCw size={16} />
@@ -218,9 +223,9 @@ const Insurances = () => {
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f8fa]">
-      <div className="mx-auto w-full min-w-0 space-y-7 p-4 sm:p-6 md:px-8 lg:p-10 lg:pl-85 lg:pr-85">
-        <header className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+    <main className={`min-h-screen bg-[#f7f8fa] wrap-anywhere ${admin ? "lg:pl-65" : ""}`}>
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="mb-3 flex items-center gap-2">
               <ShieldCheck className="h-5 text-red-600" />
@@ -234,8 +239,8 @@ const Insurances = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
+          <div className="flex shrink-0 items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
               <ShieldCheck size={22} />
             </div>
             <div>
@@ -247,7 +252,7 @@ const Insurances = () => {
           </div>
         </header>
 
-        <section className="mb-8 grid grid-cols-3 gap-3 sm:gap-5">
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
           <SummaryCard
             icon={Building2}
             label="Эд хөрөнгийн даатгал"
@@ -271,9 +276,9 @@ const Insurances = () => {
           />
         </section>
 
-        <section className="relative z-30 mb-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="relative flex-1">
+        <section className="relative z-30 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="relative min-w-0 flex-1">
               <Search
                 size={19}
                 className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
@@ -282,22 +287,23 @@ const Insurances = () => {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Даатгалын нэр, тайлбар, эрсдэлээр хайх..."
-                className="h-12 w-full rounded-xl border border-gray-200 bg-gray-50 pl-11 pr-11 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-red-300 focus:bg-white focus:ring-4 focus:ring-red-50"
+                aria-label="Даатгалын нэр, тайлбар, эрсдэлээр хайх"
+                placeholder="Даатгал хайх…"
+                className="h-12 min-w-0 w-full rounded-xl border border-gray-200 bg-gray-50 px-11 text-base sm:text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-red-300 focus:bg-white focus:ring-4 focus:ring-red-50"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
                   aria-label="Хайлтыг цэвэрлэх"
-                  className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-200 hover:text-gray-700"
+                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-200 hover:text-gray-700"
                 >
                   <X size={16} />
                 </button>
               )}
             </div>
 
-            <div className="relative lg:w-64">
+            <div className="relative md:w-60">
               <button
                 type="button"
                 onClick={() => setIsFilterOpen((prev) => !prev)}
@@ -330,7 +336,7 @@ const Insurances = () => {
                     className="fixed inset-0 z-20 cursor-default"
                     onClick={() => setIsFilterOpen(false)}
                   />
-                  <div className="absolute right-0 top-[calc(100%+8px)] z-30 w-full overflow-hidden rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl">
+                  <div className="absolute right-0 top-[calc(100%+8px)] z-30 max-h-[45dvh] w-full overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl">
                     {categories.map((category) => {
                       const CategoryIcon = category.icon;
                       const selected = selectedCategory === category.name;
@@ -380,7 +386,7 @@ const Insurances = () => {
           </div>
         </section>
 
-        <section className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2 items-start">
+        <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,27rem),1fr))] items-start gap-4 sm:gap-5">
           {data.map((insurance, index) => {
             const Icon = insurance.icon;
             const style = colorStyles[insurance.color] || colorStyles.red;
@@ -394,9 +400,9 @@ const Insurances = () => {
                   animation: `insuranceEnter 450ms ease-out ${index * 70}ms both`,
                 }}
               >
-                <div className="p-5 sm:p-6">
-                  <div className="flex items-start gap-4">
-                    <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl transition group-hover:scale-105 ${style.icon}`}>
+                <div className="p-4 sm:p-5 lg:p-6">
+                  <div className="flex items-start gap-3 sm:gap-4">
+                    <div className={`flex size-10 sm:size-14 shrink-0 items-center justify-center rounded-2xl transition group-hover:scale-105 ${style.icon}`}>
                       <Icon size={26} strokeWidth={1.8} />
                     </div>
 
@@ -405,7 +411,7 @@ const Insurances = () => {
                         <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${style.badge}`}>
                           {insurance.category}
                         </span>
-                        <span className="flex items-center gap-1 text-xs text-gray-400">
+                        <span className="hidden items-center gap-1 text-xs text-gray-400 sm:flex">
                           <ShieldCheck size={13} />
                           AMAR хамгаалалт
                         </span>
@@ -413,7 +419,7 @@ const Insurances = () => {
                       <h2 className="text-base font-bold leading-6 text-gray-900 transition group-hover:text-red-700 sm:text-lg">
                         {insurance.name}
                       </h2>
-                      <p className={`mt-2 cursor-pointer text-sm leading-6 text-gray-500 ${isActive ? "whitespace-pre-wrap" : "line-clamp-2"}`}>
+                      <p className={`mt-2 text-sm leading-6 text-gray-500 ${isActive ? "whitespace-pre-wrap" : "line-clamp-2"}`}>
                         {insurance.description}
                       </p>
                     </div>
@@ -423,7 +429,7 @@ const Insurances = () => {
                     type="button"
                     aria-expanded={isActive}
                     onClick={() => setActive(isActive ? null : insurance.id)}
-                    className={`mt-5 flex w-full items-center justify-between rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                    className={`mt-5 flex w-full items-center justify-between gap-2 rounded-xl border px-3 sm:px-4 py-3 text-sm font-semibold transition ${
                       isActive
                         ? "border-red-100 bg-red-50 text-red-700"
                         : "border-gray-200 bg-white text-gray-700 hover:border-red-200 hover:bg-red-50/50 hover:text-red-700"
@@ -443,7 +449,7 @@ const Insurances = () => {
                     isActive ? "mt-4 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0"
                   }`}>
                     <div className="overflow-hidden">
-                      <div className={`rounded-xl border border-gray-100 bg-gray-50/80 p-4 transition duration-300 ${
+                      <div className={`rounded-xl border border-gray-100 bg-gray-50/80 p-3 sm:p-4 transition duration-300 ${
                         isActive ? "translate-x-0" : "-translate-x-4"
                       }`}>
                         <div className="space-y-4">
@@ -473,7 +479,7 @@ const Insurances = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50/70 px-5 py-3.5 sm:px-6">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 bg-gray-50/70 px-4 py-1 sm:px-6">
                   <span className="flex items-center gap-1.5 text-xs text-gray-400">
                     <CheckCircle2 size={14} className="text-emerald-600" />
                     Даатгалын санал
@@ -481,7 +487,7 @@ const Insurances = () => {
                   <button
                     type="button"
                     onClick={() => setActive(isActive ? null : insurance.id)}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:gap-2.5 hover:text-red-700"
+                    className="flex min-h-10 items-center gap-1.5 text-xs font-semibold text-red-600 transition hover:gap-2.5 hover:text-red-700"
                   >
                     {isActive ? "Хураах" : "Судлах"}
                     <ArrowUpRight size={15} />
@@ -512,7 +518,7 @@ const Insurances = () => {
         )}
 
         <footer className="mt-8 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50/70 p-4 sm:items-center">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 shadow-sm">
+          <div className="hidden size-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-600 shadow-sm sm:flex">
             <Sparkles size={19} />
           </div>
           <div>
@@ -551,12 +557,12 @@ const SummaryCard = ({ icon: Icon, label, value, tag, color }) => {
   };
 
   return (
-    <div className="group rounded-2xl border border-gray-200 bg-white p-3 transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-5">
-      <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
+    <div className="group min-w-0 rounded-2xl border border-gray-200 bg-white p-3 transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className={`flex h-10 w-10 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${styles[color]}`}>
           <Icon size={23} />
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold sm:text-xs ${tags[color]}`}>
+        <span className={`hidden rounded-full px-2.5 py-1 text-[10px] font-semibold min-[420px]:inline sm:text-xs ${tags[color]}`}>
           {tag}
         </span>
       </div>
@@ -580,7 +586,7 @@ const DetailList = ({
   itemClass = "text-red-600",
 }) => (
   <div className="flex items-start gap-3">
-    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg shadow-sm ${iconClass}`}>
+    <div className={`hidden h-9 w-9 shrink-0 sm:flex items-center justify-center rounded-lg shadow-sm ${iconClass}`}>
       <Icon size={17} />
     </div>
     <div className="min-w-0 flex-1">
