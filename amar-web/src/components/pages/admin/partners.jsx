@@ -19,7 +19,8 @@ import {
   AlertCircle,
   ChevronRight,
   Users,
-  Trash, Pen, Plus
+  Trash, Pen, Plus,
+  Edit
   
 } from "lucide-react";
 
@@ -144,7 +145,7 @@ function OrganizationDetails({ item, onClose }) {
             <div className="divide-y divide-gray-100 rounded-xl border border-gray-200">
               {[
                 { icon: Building2, label: "Нэр", value: item.name },
-                { icon: FileText, label: "Регистр", value: item.registerNumber },
+                { icon: FileText, label: "Регистр", value: item.registrationNumber },
                 { icon: Mail, label: "Имэйл", value: item.email },
                 { icon: MapPin, label: "Байршил", value: item.address },
                 { icon: CalendarDays, label: "Үүсгэсэн огноо", value: formatDate(item.registrationDate) },
@@ -182,6 +183,142 @@ function OrganizationDetails({ item, onClose }) {
 }
 
 
+function EditOrganization({ item, onClose }) {
+  if (!item) return null;
+
+  const [newName, setNewName] = useState(item?.name || "");
+  const [newEmail, setNewEmail] = useState(item?.email || "");
+  const [newAddress, setNewAddress] = useState(item?.address || "");
+  const [newRegisterNumber, setNewRegisterNumber] = useState(item?.registrationNumber || "");
+
+
+  const [loading, setLoading] = useState(false);
+
+  const handleUpdateOrganization = async () => {
+    setLoading(true);
+    try{
+      const updatedData = {
+        name: newName,
+        email: newEmail,
+        address: newAddress,
+        registrationNumber: newRegisterNumber
+      };
+
+      await axios.put(`${API_URL}/api/v1/organizations/${item._id}`, updatedData, {
+        headers: { authorization: `Bearer ${localStorage.getItem('token')}` },
+      }); 
+
+      window.location.reload();
+    }
+    catch(err){
+      console.error(err);
+    }
+    finally{
+      setLoading(false);
+      onClose();
+    }
+  }
+
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 p-4 backdrop-blur-sm"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="organization-title"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+      >
+        <div className="flex items-start justify-between border-b border-gray-100 p-6">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+              <Building2 size={28} />
+            </div>
+
+            <div>
+              <h2
+                id="organization-title"
+                className="text-xl font-bold text-gray-900"
+              >
+                {item.name}
+              </h2>
+              <p className="mt-1 text-sm text-gray-400">
+                Харилцагч байгууллага
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            aria-label="Хаах"
+            className="rounded-lg p-2 text-gray-400 hover:bg-gray-100"
+          >
+            <X size={22} />
+          </button>
+        </div>
+
+        <div className="space-y-6 p-6">
+          <div>
+            <h3 className="mb-4 font-bold text-gray-900">
+              Байгууллагын мэдээлэл
+            </h3>
+
+            <div className="divide-y divide-gray-100 rounded-xl border border-gray-200">
+              {[
+                { icon: Building2, label: "Нэр", value: newName },
+                { icon: FileText, label: "Регистр", value: newRegisterNumber },
+                { icon: Mail, label: "Имэйл", value: newEmail },
+                { icon: MapPin, label: "Байршил", value: newAddress },
+              ].map(({ icon: Icon, label, value }) => (
+                <div
+                  key={label}
+                  className="flex items-center justify-between gap-4 p-4 "
+                >
+                  <span className="flex shrink-0 items-center gap-2 text-sm text-gray-500">
+                    <Icon size={17} />
+                    {label}
+                  </span>
+
+                 <input
+                  type="text"
+                  onChange={(e) => {
+                    if (label === "Нэр") setNewName(e.target.value);
+                    if (label === "Имэйл") setNewEmail(e.target.value);
+                    if (label === "Байршил") setNewAddress(e.target.value);
+                    if (label === "Регистр") setNewRegisterNumber(e.target.value);
+                  }}
+                  value={value || ''}
+                  className="break-all text-right text-sm font-semibold text-gray-800 p-1 border border-gray-200 rounded-lg outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20"
+                />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end border-t border-gray-100 p-5">
+          <button
+            onClick={onClose}
+            className="border border-gray-500 rounded-xl text-gray-700 px-6 py-2.5 text-sm font-semibold  hover:bg-gray-200"
+          >
+            Хаах
+          </button>
+          <button 
+            onClick={handleUpdateOrganization}
+            className="ml-3 rounded-xl bg-red-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-red-600"
+          >
+            Хадгалах
+          </button>
+
+        </div>
+      </section>
+    </div>
+  );
+}
 
 const Collab = ({collab, onClose, items}) => {
   const [collabName, setCollabName] = useState("");
@@ -338,6 +475,7 @@ export default function Organizations() {
   const [selectedFilter, setSelectedFilter] = useState("Бүгд");
   const [sortBy, setSortBy] = useState("newest");
   const [selectedItem, setSelectedItem] = useState(null);
+  const [editOrg, setEditOrg] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -712,7 +850,7 @@ export default function Organizations() {
                               <p className="mt-1 text-xs text-gray-400">
                                 <a href={`https://amardaatgal.vercel.app/${item._id}`} target="_blank" rel="noopener noreferrer" className="mt-0.5 flex items-center gap-1 text-xs text-blue-400 hover:text-red-600">
                                 <FileText size={12} />
-                                Үнийн саналын холбоос
+                                Холбоос нээх
                               </a>
                               </p>
                             </div>
@@ -749,6 +887,7 @@ export default function Organizations() {
                         </td>
 
                         <td className="flex px-5 py-4 gap-2 justify-center">
+                          <button onClick={() => setEditOrg(item)} className="inline-flex items-center px-3 py-2 text-xs font-semibold text-gray-600 duration-300 hover:scale-110 hover:text-red-600"><Pen size={20} /></button>
                           <button disabled={item.createdBy._id !== decodedToken?.id} onClick={() => {setExtendCollab(true); setSelectedOrg(item._id)}} className="inline-flex items-center px-3 py-2 text-xs font-semibold text-gray-600 duration-300 hover:scale-110 hover:text-blue-600 disabled:text-gray-300" ><UserRoundPlus size={20}/></button>
                           <button onClick={() => setSelectedItem(item)} className="inline-flex items-center px-3 py-2 text-xs font-semibold text-gray-600 duration-300 hover:scale-110 hover:text-red-600"><Eye size={20} /></button>
                           <button onClick={() => handleDelete(item._id)} className="inline-flex items-center px-3 py-2 text-xs font-semibold text-red-500 duration-300 hover:scale-110 hover:text-red-600"><Trash size={20}/></button>                      
@@ -775,25 +914,35 @@ export default function Organizations() {
                         <h3 className="break-words font-bold text-gray-900">
                           {item.name}
                         </h3>
-                        <p className="mt-1 break-all text-xs text-gray-400">
-                          {item.email || "Имэйл бүртгэлгүй"}
+                        <p className="mt-1 text-xs text-gray-400">
+                            <a href={`https://amardaatgal.vercel.app/${item._id}`} target="_blank" rel="noopener noreferrer" className="mt-0.5 flex items-center gap-1 text-xs text-blue-400 hover:text-red-600">
+                            <FileText size={12} />
+                            Холбоос нээх
+                          </a>
                         </p>
                       </div>
                     </div>
 
                     <div className="mt-4 grid grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-emerald-50 p-3">
-                        <p className="text-xs text-gray-500">Эрсдэлийн үнэлгээ</p>
-                        <p className="mt-1 text-xl font-bold text-emerald-700">
-                          {item.riskCount}
-                        </p>
+                      <div className=" flex justify-between rounded-xl bg-emerald-50 p-3">
+                        <div>
+                          <p className="text-xs text-gray-500">Эрсдэлийн үнэлгээ</p>
+                          <p className="mt-1 text-xl font-bold text-emerald-700">
+                            {item.riskCount}
+                          </p>
+                        </div>
+                        
+                        <button onClick={() => item.riskAssessmentId ? navigate(`/admin/update-assessment/${item.riskAssessmentId}`) : navigate("/admin/add-risk",  {state: {orgId: item}})} className="inline-flex items-center border border-gray-200 rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 duration-300 hover:scale-110 hover:text-green-600 hover:bg-green-100" >{item.riskAssessmentId ? <Pen size={16}/> : <Plus size={16} className=""/>}</button>
                       </div>
 
-                      <div className="rounded-xl bg-blue-50 p-3">
-                        <p className="text-xs text-gray-500">Үнийн санал</p>
-                        <p className="mt-1 text-xl font-bold text-blue-700">
-                          {item.offerCount}
-                        </p>
+                      <div className="flex justify-between rounded-xl bg-blue-50 p-3">
+                        <div>
+                          <p className="text-xs text-gray-500">Үнийн санал</p>
+                          <p className="mt-1 text-xl font-bold text-blue-700">
+                            {item.offerCount}
+                          </p>
+                        </div>
+                        <button onClick={() => item.priceOfferId ? navigate(`/admin/edit-price-offer/${item.priceOfferId}`) : navigate("/admin/price-offers", {state: {orgId: item }})} className="inline-flex items-center border border-gray-200 rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 duration-300 hover:scale-110 hover:text-blue-600 hover:bg-blue-100">{item.priceOfferId ? <Pen size={16} /> : <Plus size={16} className=""/>}</button>
                       </div>
                     </div>
 
@@ -801,15 +950,18 @@ export default function Organizations() {
                       <span className="text-xs text-gray-400">
                         {formatDate(item.registrationDate)}
                       </span>
+                      <div className="flex gap-2">
+                        <button onClick={() => setEditOrg(item)} className="inline-flex items-center px-3 py-2  font-semibold text-blue-600 duration-300 hover:scale-110 hover:text-red-600">Засах</button>
 
-                      <button
-                        onClick={() => setSelectedItem(item)}
-                        className="flex items-center gap-1 text-sm font-semibold text-red-600"
-                      >
-                        Дэлгэрэнгүй
-                        <ChevronRight size={17} />
-                      </button>
 
+                        <button
+                          onClick={() => setSelectedItem(item)}
+                          className="flex items-center gap-1 text-sm font-semibold text-red-600"
+                        >
+                          Дэлгэрэнгүй
+                          <ChevronRight size={17} />
+                        </button>
+                      </div>
                     </div>
                   </article>
                 ))}
@@ -822,11 +974,16 @@ export default function Organizations() {
           </div>
         </section>
       </div>
+      <EditOrganization
+        item={editOrg}
+        onClose={() => setEditOrg(null)}
+      />
       <Collab  collab={extendCollab} onClose={() => setExtendCollab(false)} items={selectedOrg} />
       <OrganizationDetails
         item={selectedItem}
         onClose={() => setSelectedItem(null)}
       />
+      
     </main>
   );
 }
