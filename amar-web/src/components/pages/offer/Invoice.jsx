@@ -5,6 +5,7 @@ import tamga from "../../../assets/amar-tamga.png";
 import { seller, bank, accountant } from "./issuer";
 import { formatMoney } from "./insuranceHelpers";
 import Modal from "./Modal";
+import axios from "axios";
 
 const styles = {
   page: {
@@ -71,20 +72,33 @@ const styles = {
 };
 
 export default function Invoice({ rows, organization, total, onClose }) {
-  const [rd, setRd] = useState("");
-  const [phone, setPhone] = useState("");
+  const [rd, setRd] = useState(organization.registrationNumber || "—");
+  const [phone, setPhone] = useState(organization.phone || "—");
+  const API_URL = import.meta.env.VITE_API_URL;
 
   const [issued] = useState(() => new Date());
   const buyer = {
     name: organization.name || "—",
-    rd,
+    rd: organization.registrationNumber || "—",
     address: organization.address || "—",
-    phone,
+    phone: organization.phone || "—",
     dueDate: new Date(issued.getTime() + 7 * 86400000).toLocaleDateString(
       "en-GB",
     ),
   };
   const issuedDate = issued.toLocaleDateString("en-GB");
+
+  const handleUpdate = async () => {
+    try{
+      await axios.put(`${API_URL}/api/v1/organizations/${organization._id}`, {
+        registrationNumber: rd,
+        phone
+      });
+    }
+    catch (error) {
+      console.error("Failed to update organization:", error);
+    }
+  }
 
   return (
     <Modal
@@ -213,8 +227,8 @@ export default function Invoice({ rows, organization, total, onClose }) {
 
                   <button
                     type="button"
-                    disabled={!rd.trim() || !phone.trim()}
-                    onClick={() => window.print()}
+                    disabled={!rd|| !phone}
+                    onClick={() => {window.print(); handleUpdate()}}
                     className="flex items-center justify-center gap-2 rounded-xl bg-red-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-red-600 disabled:cursor-not-allowed disabled:bg-slate-300"
                   >
                     <Printer size={17} />
