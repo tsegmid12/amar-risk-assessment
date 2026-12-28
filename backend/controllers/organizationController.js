@@ -33,7 +33,10 @@ const getOrganizationById = async (req, res) => {
                 path: 'riskAssessmentId',
                 populate: { path: 'riskAssessmentFile', select: 'name originalName size', path: 'organization', select: 'name'}
             },)
-            .populate('priceOfferId');
+            .populate({
+                path: 'priceOfferId',
+                populate:{ path: 'priceOffers.insuranceId' }
+            });
         if(!organization){
             res.status(404).json({ message: 'Байгууллага олдсонгүй' });
         }
