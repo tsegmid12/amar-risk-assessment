@@ -10,14 +10,13 @@ async function createAssessment(req, res) {
 async function listAssessments(req, res) {
     const id = req.user.id
 
-    const riskAssessments = await RiskAssessment.find({user: id}).populate('selectedInsurance');
+    const riskAssessments = await RiskAssessment.find({user: id}).populate('selectedInsurance').populate('organization')
     res.json(riskAssessments);
 }
 
 async function getAssessment(req, res) {
     const riskAssessment = await RiskAssessment.findById(req.params.id)
-        .populate('selectedInsurance')
-        .populate('riskAssessmentFile', 'name originalName contentType size uploadedAt');
+        .populate('selectedInsurance').populate('organization').populate('riskAssessmentFile', 'name originalName contentType size uploadedAt');
 
     if (riskAssessment && riskAssessment.riskAssessmentFile) {
         await Promise.all(riskAssessment.riskAssessmentFile.map((file) => {

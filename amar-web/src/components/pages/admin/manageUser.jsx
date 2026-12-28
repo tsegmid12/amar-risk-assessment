@@ -511,8 +511,8 @@ const ManageUser = () => {
                     </td>
 
                     {/* Actions */}
-                    <td className="px-4 py-4 text-end">
-                      <div className="flex justify-around pr-4">
+                    <td className="">
+                      <div className="flex gap-4 justify-around pr-4">
 
                         {/* Edit */}
                         <button

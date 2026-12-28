@@ -6,7 +6,7 @@ import {
   Plus,
   Save,
   ClipboardList,
-  CheckCircle2, Wallet, Percent, ShoppingBag
+  CheckCircle2, Wallet, Percent, ShoppingBag, BuildingComplex
 } from "lucide-react";
 
 
@@ -62,40 +62,42 @@ const AddRisk = () => {
     fetchInsurance();
      
     const fetchPriceOffer = async () => {
-  try {
-    const response = await axios.get(`${API_URL}/priceOffers/${id}`);
-    const offer = response.data;
-    setOrganization(offer.organization || "");
-    setOrgLocation(offer.address || "");
-    setOrgEmail(offer.email || "");
+      try {
+        const response = await axios.get(`${API_URL}/priceOffers/${id}`, 
+          {headers: { Authorization: `Bearer ${token}` }}
+        );
+        const offer = response.data;
+        setOrganization(offer.organization?.name || "");
+        setOrgLocation(offer.organization?.address || response.data.address || "");
+        setOrgEmail(offer.organization?.email || offer.email || "");
 
-    const ids = [];
-    const initialValuation = {};
-    const initialQuantity = {};
-    const initialRates = {};
-    const initialManualAmount = {};
+        const ids = [];
+        const initialValuation = {};
+        const initialQuantity = {};
+        const initialRates = {};
+        const initialManualAmount = {};
 
-    (offer.priceOffers || []).forEach((p) => {
-      // populate хийгдсэн бол object, үгүй бол string
-      const insId =
-        typeof p.insuranceId === "object" ? p.insuranceId?._id : p.insuranceId;
-      if (!insId) return;
+        (offer.priceOffers || []).forEach((p) => {
+          // populate хийгдсэн бол object, үгүй бол string
+          const insId =
+            typeof p.insuranceId === "object" ? p.insuranceId?._id : p.insuranceId;
+          if (!insId) return;
 
-      ids.push(insId);
-      initialValuation[insId] = String(p.valuation ?? "");
-      initialQuantity[insId] = String(p.quantity ?? "");
-      initialRates[insId] = String(p.feePercentage ?? "");
-      initialManualAmount[insId] = String(p.feeAmount ?? "");
-    });
+          ids.push(insId);
+          initialValuation[insId] = String(p.valuation ?? "");
+          initialQuantity[insId] = String(p.quantity ?? "");
+          initialRates[insId] = String(p.feePercentage ?? "");
+          initialManualAmount[insId] = String(p.feeAmount ?? "");
+        });
 
-    setSelectedInsurance(ids);
-    setValuation(initialValuation);
-    setQuantity(initialQuantity);
-    setInsuranceRates(initialRates);
-    setManualAmount(initialManualAmount);
-  } catch (error) {
-    console.error("Error fetching price offer data:", error);
-  }
+        setSelectedInsurance(ids);
+        setValuation(initialValuation);
+        setQuantity(initialQuantity);
+        setInsuranceRates(initialRates);
+        setManualAmount(initialManualAmount);
+      } catch (error) {
+        console.error("Error fetching price offer data:", error);
+      }
 };
 
     fetchPriceOffer();
@@ -117,15 +119,7 @@ const AddRisk = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!organization.trim()) {
-      setError("Байгууллагын нэрээ оруулна уу.");
-      return;
-    }
-
     const payload = {
-      organization: organization.trim(),
-      address: orgLocation.trim(),
-      email: orgEmail.trim(),
       priceOffers: selectedInsurance.map((insurance) => ({
         insuranceId: insurance,
         valuation: valuation[insurance] || 0,
@@ -139,7 +133,9 @@ const AddRisk = () => {
 
     setLoading(true);
     try{
-      await axios.put(`${API_URL}/priceOffers/${id}`, payload);
+      await axios.put(`${API_URL}/priceOffers/${id}`, payload,
+        {headers: { Authorization: `Bearer ${token}` }}
+      );
       navigate("/admin/all-price-offers");
 
       setSaved(true);
@@ -230,69 +226,40 @@ const AddRisk = () => {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* ORGANIZATION */}
-          <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
-                <ClipboardList size={21} />
-              </div>
-              <div>
-                <h2 className="font-bold text-gray-900">
-                  Байгууллагын мэдээлэл
-                </h2>
-                <p className="mt-1 text-xs text-gray-400">
-                  Үнэлгээ хийх байгууллагын нэр
-                </p>
-              </div>
+            <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-md">
+
+          <div className="flex items-center justify-between border-b border-gray-200 pb-4">
+            <p className="text-sm font-semibold text-gray-500">
+              Хамтрагч байгууллага
+            </p>
+
+            <BuildingComplex
+              size={18}
+              className="text-gray-400"
+            />
+          </div>
+
+          <div className="flex items-center gap-4 pt-5">
+
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-red-50 ring-1 ring-red-100">
+              <BuildingComplex
+                size={28}
+                className="text-red-600"
+              />
             </div>
 
-            <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Байгууллагын нэр <span className="text-red-500">*</span>
-            </label>
+            <div className="min-w-0 flex-1">
+              <h3 className="break-words text-xl font-bold tracking-tight text-gray-900">
+                {organization || "Байгууллага бүртгэлгүй"}
+              </h3>
 
-            <input
-              type="text"
-              value={organization}
-              onChange={(e) => {
-                setOrganization(e.target.value);
-                setSaved(false);
-                setError("");
-              }}
-              placeholder="Байгууллагын нэр оруулна уу"
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm mb-4 outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
-            />
+              <p className="mt-1 truncate text-sm text-gray-500">
+                {orgEmail || "Имэйл бүртгэлгүй"}
+              </p>
+            </div>
 
-             <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Байгууллагын байршил <span className="text-red-500">*</span>
-            </label>
-
-            <input
-              type="text"
-              value={orgLocation}
-              onChange={(e) => {
-                setOrgLocation(e.target.value);
-                setSaved(false);
-                setError("");
-              }}
-              placeholder="Байгууллагын байршил оруулна уу"
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
-            />
-
-            <label className="mb-2 mt-4 block text-sm font-semibold text-gray-700">
-              Байгууллагын имэйл
-            </label>
-
-            <input 
-              type="email"
-              value={orgEmail}
-              onChange={(e) => {
-                setOrgEmail(e.target.value);
-                setSaved(false);
-                setError("");
-              }}
-              placeholder="Байгууллагын имэйл оруулна уу"
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
-            />
-            </section>
+          </div>
+        </div>
 
           <div className=" border border-gray-200 bg-white rounded-2xl mt-6">
                       

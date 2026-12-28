@@ -523,8 +523,9 @@ export default function Home() {
   const navigate = useNavigate();
   const API_URL = import.meta.env.VITE_API_URL;
 
-  const [riskAssessment, setRiskAssessment] = useState(null);
-  const [priceOffer, setPriceOffer] = useState(null);
+  const [riskAssessment, setRiskAssessment] = useState([]);
+  const [priceOffer, setPriceOffer] = useState([]);
+  const [organization, setOrganization] = useState(null);
 
   const [pageType, setPageType] = useState(null);
   const [active, setActive] = useState("Бүгд");
@@ -562,11 +563,17 @@ export default function Home() {
 
     // Эхлээд эрсдэлийн үнэлгээний API-г шалгана.
     try {
-      const response = await axios.get(`${API_URL}/riskAssessments/${id}`);
+      const response = await axios.get(`${API_URL}/api/v1/organizations/${id}`);
+      setOrganization(response.data);
 
       if (response.data) {
-        setRiskAssessment(response.data);
-        setPageType("risk");
+        setRiskAssessment(response.data?.riskAssessmentId);
+        setPriceOffer(response.data?.priceOfferId);
+        if (response.data?.priceOfferId) {
+          setPageType("price");
+        } else if (response.data?.riskAssessmentId) {
+          setPageType("risk");
+        }
         setLoading(false);
         return;
       }
@@ -576,31 +583,13 @@ export default function Home() {
         riskError.response?.status
       );
     }
-
-    // Эрсдэлийн үнэлгээ олдоогүй бол үнийн саналын API-г шалгана.
-    try {
-      const response = await axios.get(`${API_URL}/priceOffers/${id}`);
-
-      if (response.data) {
-        setPriceOffer(response.data);
-        setPageType("price");
-      } else {
-        throw new Error("Үнийн саналын мэдээлэл хоосон байна.");
-      }
-    } catch (priceError) {
-      console.error("Мэдээлэл татахад алдаа гарлаа:", priceError);
-
-      setError(
-        "Энэ холбоосоор холбогдох мэдээлэл олдсонгүй. Та өөрт илгээсэн холбоос зөв эсэхийг шалгана уу."
-      );
-    } finally {
+    finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   /* ---------------------------------------------------------
@@ -652,7 +641,7 @@ export default function Home() {
 
   const organizationName =
     riskAssessment?.organizationName ||
-    getOrganizationName(riskAssessment?.organization);
+    getOrganizationName(organization?.name);
 
   const highRiskCount = data.filter((item) => item.value >= 61).length;
   const averageLevel = getRiskLevel(averageValue);
@@ -665,7 +654,7 @@ export default function Home() {
     ? priceOffer.priceOffers
     : [];
 
-  const priceOfferOrganization = getOrganizationName(priceOffer?.organization);
+  const priceOfferOrganization = getOrganizationName(organization?.name);
 
   const totalFee = priceOfferItems.reduce(
     (sum, item) => sum + (Number(item.feeAmount) || 0),
@@ -1296,7 +1285,7 @@ const compact = new Intl.NumberFormat("en-US", {
 
             {priceOfferItems.length === 0 && (
               <div className="col-span-full">
-                <EmptyState message="Одоогоор энэ үнийн саналд бүтээгдэхүүн бүртгэгдээгүй байна." />
+                <EmptyState message="Одоогоор бүтээгдэхүүн бүртгэгдээгүй байна." />
               </div>
             )}
           </div>

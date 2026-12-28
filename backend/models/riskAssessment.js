@@ -12,41 +12,33 @@
   });
 
   const riskAssessmentSchema = new mongoose.Schema({
-      organization: {
-          type:String,
-          required:true
-      },
-      bitrixDealId: {
-        type: String,
-        required: false,
-      },
-      riskAssessmentFile: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "RiskAssessmentFile",
-      }],
-      selectedInsurance: {
-        type: [mongoose.Schema.Types.ObjectId],
-        ref: "InsuranceProduct",
-        default: [],
-      },
-      user:{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-      },
-      collaborators: {
-        type: [mongoose.Schema.Types.ObjectId],
-        ref: "User",
-        default: [],
-      },
-      location: {
-          type:String,
-          required:true
-      },
-      orgEmail: {
-          type: String,
-          required: false
-      },
+    organization: {
+      type:mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      required:true
+    },
+    bitrixDealId: {
+      type: String,
+      required: false,
+    },
+    collaborators: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    }],
+    riskAssessmentFile: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "RiskAssessmentFile",
+    }],
+    selectedInsurance: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "InsuranceProduct",
+      default: [],
+    },
+    user:{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     risks: {
       type: [riskSchema],
       default: [],

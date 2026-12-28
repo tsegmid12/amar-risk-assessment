@@ -37,7 +37,7 @@ const offerFee = (o) =>
 
 // API-аас ирсэн өгөгдлийг нэг хэлбэрт оруулна.
 const normalizePriceOffer = (item, index) => {
-  const offers = (Array.isArray(item.priceOffers) ? item.priceOffers : []).map(
+  const offers = (Array.isArray(item.priceOfferId?.priceOffers) ? item.priceOfferId?.priceOffers : []).map(
     (o, i) => {
       const valuation = Number(o.valuation) || 0;
       const feePercentage = Number(o.feePercentage) || 0;
@@ -57,14 +57,14 @@ const normalizePriceOffer = (item, index) => {
     }
   );
 
-  const createdAt = item.createdAt ? new Date(item.createdAt) : null;
+  const createdAt = item.priceOfferId?.createdAt ? new Date(item.priceOfferId.createdAt) : null;
 
   return {
     ...item,
     id: item._id || item.id || `price-offer-${index}`,
-    name: item.organization || item.name || "Нэргүй байгууллага",
+    name: item.organization?.name || item.name || "Нэргүй байгууллага",
     location: item.address || item.location || "Байршил бүртгэгдээгүй",
-    email: item.email || "",
+    email: item.organization?.email || item.email || "",
     offers,
     totalValuation: offers.reduce((s, o) => s + o.valuation, 0),
     totalFee: offers.reduce((s, o) => s + o.feeAmount, 0),
@@ -293,8 +293,9 @@ export default function PriceOffers() {
         setLoading(true);
         setError("");
 
-        const response = await axios.get(`${API_URL}/all-price-offers`, authHeaders());
-        const responseData = response.data;
+        const response = await axios.get(`${API_URL}/api/v1/organizations`, authHeaders());
+
+        const responseData = response.data.filter((org) => org.priceOfferId !== null);
 
         const data = Array.isArray(responseData)
           ? responseData
@@ -369,14 +370,16 @@ export default function PriceOffers() {
   const avgPercent = items.reduce((s, i) => s + i.quantity, 0);
   const thisWeekCount = items.filter((i) => Date.now() - i.timestamp <= 7 * DAY).length;
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (items) => {
     if (!window.confirm("Та энэ үнийн саналыг устгахдаа итгэлтэй байна уу?")) return;
     setLoading(true);
 
+
     try {
-      setDeletingId(id);
-      await axios.delete(`${API_URL}/priceOffers/${id}`, authHeaders());
-      setItems((prev) => prev.filter((item) => item.id !== id));
+      setDeletingId(items.priceOfferId?._id);
+      await axios.delete(`${API_URL}/priceOffers/${items.priceOfferId?._id}`, authHeaders());
+      await axios.put(`${API_URL}/api/v1/organizations/${items._id}`, { priceOfferId: null }, authHeaders());
+      setItems((prev) => prev.filter((item) => item.id !== items.id));
     } catch (err) {
       if (err.response?.status === 401) {
         handleUnauthorized();
@@ -606,10 +609,6 @@ export default function PriceOffers() {
                                   {item.email}
                                 </p>
                               )}
-                              <a href={`https://amardaatgal.vercel.app/${item._id}`} target="_blank" rel="noopener noreferrer" className="mt-0.5 flex items-center gap-1 text-xs text-blue-400 hover:text-red-600">
-                                <FileText size={12} />
-                                Үнийн саналын холбоос
-                              </a>
                             </div>
                           </div>
                         </td>
@@ -658,7 +657,7 @@ export default function PriceOffers() {
                         <td>
                            <button
                             type="button"
-                            onClick={() => {navigate(`/admin/edit-price-offer/${item.id}`)}}
+                            onClick={() => {navigate(`/admin/edit-price-offer/${item.priceOfferId?._id}`)}}
                             aria-label="Устгах"
                             className="pr-6 disabled:opacity-40"
                           >
@@ -670,8 +669,8 @@ export default function PriceOffers() {
 
                           <button
                             type="button"
-                            disabled={deletingId === item.id}
-                            onClick={() => handleDelete(item.id)}
+                            disabled={deletingId === item.priceOfferId?._id}
+                            onClick={() => handleDelete(item)}
                             aria-label="Устгах"
                             className="pr-6 disabled:opacity-40"
                           >
@@ -703,10 +702,6 @@ export default function PriceOffers() {
                       <div className="min-w-0 flex-1">
                         <h3 className="wrap-break-word font-semibold text-gray-900">
                           {item.name}
-                           <a href={`https://amardaatgal.vercel.app/${item._id}`} target="_blank" rel="noopener noreferrer" className="mt-0.5 flex items-center gap-1 text-xs text-blue-400 hover:text-red-600">
-                                <FileText size={12} />
-                                Үнийн саналын холбоос
-                              </a>
                         </h3>
                         {item.email && (
                           <p className="mt-1 break-all text-xs text-gray-400">
@@ -765,7 +760,7 @@ export default function PriceOffers() {
                       <button
                         type="button"
                         disabled={deletingId === item.id}
-                        onClick={() => handleDelete(item.id)}
+                        onClick={() => handleDelete(item)}
                         aria-label="Устгах"
                         className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
                       >

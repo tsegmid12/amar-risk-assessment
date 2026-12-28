@@ -97,7 +97,7 @@ const handleLogin = async (e) => {
                     id="email"
                     type="email"
                     autoComplete="email"
-                    placeholder="example@email.com"
+                    placeholder="example@amardaatgal.mn"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="h-14 min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"

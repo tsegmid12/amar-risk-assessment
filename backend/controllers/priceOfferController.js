@@ -18,7 +18,7 @@ async function listOffers(req, res) {
             return res.status(401).json({ success: false, message: 'Unauthorized' });
         }
 
-        const priceOffers = await PriceOffer.find({ user: userId }).populate('priceOffers.insuranceId');
+        const priceOffers = await PriceOffer.find({ user: userId }).populate('priceOffers.insuranceId').populate('organization');
         res.json(priceOffers);
     }
     catch(error){
@@ -30,7 +30,7 @@ async function listOffers(req, res) {
 async function getOffer(req, res) {
     try{
         const id = req.params.id;
-        const priceOffer = await PriceOffer.findById(id).populate('priceOffers.insuranceId');
+        const priceOffer = await PriceOffer.findById(id).populate('priceOffers.insuranceId').populate('organization');
         res.json(priceOffer);
     }
     catch(error){

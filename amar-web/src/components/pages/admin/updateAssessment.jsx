@@ -19,6 +19,7 @@ import {
   Check,
   Upload,
   X,
+  BuildingComplex
 } from "lucide-react";
 
 const riskTypes = [
@@ -135,10 +136,9 @@ const AddRisk = () => {
           const response = await axios.get(`${API_URL}/riskAssessments/${id}`, {
             headers: {Authorization: `Bearer ${token}`},
           })
-          console.log("response.data:", response.data)
-          setOrganization(response.data.organization || "");
-          setOrgLocation(response.data.location || "");
-          setOrgEmail(response.data.orgEmail || response.data.email || "");
+          setOrganization(response.data.organization.name || response.data.name || "");
+          setOrgLocation(response.data.organization.address || response.data.address || "");
+          setOrgEmail(response.data.organization.email || response.data.email || "");
 
           // Өмнө хадгалсан зургийн ID-г хадгалж, GET /images/:id endpoint-оор харуулна.
           setRisks((response.data.risks || []).map((risk) => {
@@ -357,12 +357,9 @@ const AddRisk = () => {
         ? await uploadRiskAssessmentFiles(files)
         : [];
       const payload = {
-        organization: organization.trim(),
         selectedInsurance,
         riskAssessmentFile: [...existingAssessmentFiles, ...(newFileIds || [])],
-        orgEmail: orgEmail.trim(),
         user: userId,
-        location: orgLocation.trim(),
         risks: risksPayload,
       };
 
@@ -485,10 +482,45 @@ const AddRisk = () => {
           </div>
         </div>
 
+        <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-md">
+
+          <div className="flex items-center justify-between border-b border-gray-200 pb-4">
+            <p className="text-sm font-semibold text-gray-500">
+              Хамтрагч байгууллага
+            </p>
+
+            <BuildingComplex
+              size={18}
+              className="text-gray-400"
+            />
+          </div>
+
+          <div className="flex items-center gap-4 pt-5">
+
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-red-50 ring-1 ring-red-100">
+              <BuildingComplex
+                size={28}
+                className="text-red-600"
+              />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h3 className="break-words text-xl font-bold tracking-tight text-gray-900">
+                {organization || "Байгууллага бүртгэлгүй"}
+              </h3>
+
+              <p className="mt-1 truncate text-sm text-gray-500">
+                {orgEmail || "Имэйл бүртгэлгүй"}
+              </p>
+            </div>
+
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit}>
           {/* ORGANIZATION */}
           <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="mb-5 flex items-center gap-3">
+            {/* <div className="mb-5 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
                 <ClipboardList size={21} />
               </div>
@@ -507,7 +539,7 @@ const AddRisk = () => {
             </label>
             <input
               type="text"
-              value={organization}
+              value={ organization}
               onChange={(e) => {
                 setOrganization(e.target.value);
                 setSaved(false);
@@ -522,7 +554,7 @@ const AddRisk = () => {
             </label>
             <input
               type="text"
-              value={orgLocation}
+              value={ orgLocation}
               onChange={(e) => {
                 setOrgLocation(e.target.value);
                 setSaved(false);
@@ -545,9 +577,9 @@ const AddRisk = () => {
               }}
               placeholder="Байгууллагын имэйл оруулна уу"
               className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
-            />
+            /> */}
             <div>
-             <label className="my-2 block text-sm font-semibold text-gray-700">
+             <label className="my-2 mb-5 pb-4 border-b border-gray-200 block text-sm font-semibold text-gray-700">
               Байгууллагын эрсдэлийн үнэлгээний баримт бичиг (PDF) оруулах
             </label>
            <label className=" my-2 group flex  cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/70 px-6 py-8 transition hover:border-red-300 hover:bg-red-50/40">

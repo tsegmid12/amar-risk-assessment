@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import {jwtDecode} from "jwt-decode";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   Plus,
   Save,
   ClipboardList,
-  CheckCircle2, Wallet, Percent, ShoppingBag
+  CheckCircle2, Wallet, Percent, ShoppingBag, BuildingComplex
 } from "lucide-react";
 
 
 import { ShieldCheck, Check } from "lucide-react";
 
 const AddRisk = () => {
+  const location = useLocation();
   const [organization, setOrganization] = useState("");
   const [orgLocation, setOrgLocation] = useState("");
   const [saved, setSaved] = useState(false);
@@ -26,6 +27,21 @@ const AddRisk = () => {
   const [insuranceRates, setInsuranceRates] = useState({});
   const [quantity, setQuantity] = useState({});
   const [manualAmount, setManualAmount] = useState({});
+  const [registrationNumber, setRegistrationNumber] = useState("");
+  const [org, setOrg] = useState(location.state?.orgId || "");
+
+  const resetForm = () => {
+    setOrganization("");
+    setOrgLocation("");
+    setOrgEmail("");
+    setSelectedInsurance([]);
+    setSearch("");
+    setValuation({});
+    setInsuranceRates({});
+    setQuantity({});
+    setManualAmount({});
+    setRegistrationNumber("");
+  };
   
 
   const formatNumber = (v) => {
@@ -65,37 +81,58 @@ const AddRisk = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!organization.trim()) {
-      setError("Байгууллагын нэрээ оруулна уу.");
-      return;
+    if(!org._id){
+      if (!organization.trim()) {
+        setError("Байгууллагын нэрээ оруулна уу.");
+        return;
+      }
     }
-
-    const payload = {
-      organization: organization.trim(),
-      address: orgLocation.trim(),
-      email: orgEmail.trim(),
-      priceOffers: selectedInsurance.map((insurance) => ({
-        insuranceId: insurance,
-        valuation: valuation[insurance] || 0,
-        quantity: quantity[insurance] || 1,
-        feePercentage: insuranceRates[insurance] || 0,
-        feeAmount: ((valuation[insurance] * (quantity[insurance] || 1) || 0) * (insuranceRates[insurance] || 0) / 100) || manualAmount[insurance],
-        })),
-      user: id, 
-    };
-
 
     setLoading(true);
     try{
-      await axios.post(`${API_URL}/price-offers`, payload);
-      navigate(0);
+      let orgResponse  = null;
+      if(!org._id){
+      const orgPayload = {
+          name: organization.trim(),
+          registrationNumber: registrationNumber.trim(),
+          address: orgLocation.trim(),
+          email: orgEmail.trim(),
+          createdBy: id,
+        }
+        
+        orgResponse = await axios.post(`${API_URL}/api/v1/organizations`, orgPayload ,
+          {headers: { Authorization: `Bearer ${token}` }}
+        );
+    }
+
+      const payload = {
+        organization: org._id ||orgResponse.data._id,
+        priceOffers: selectedInsurance.map((insurance) => ({
+          insuranceId: insurance,
+          valuation: valuation[insurance] || 0,
+          quantity: quantity[insurance] || 1,
+          feePercentage: insuranceRates[insurance] || 0,
+          feeAmount: ((valuation[insurance] * (quantity[insurance] || 1) || 0) * (insuranceRates[insurance] || 0) / 100) || manualAmount[insurance],
+          })),
+        user: id, 
+      };
+
+      const priceOfferResponse = await axios.post(`${API_URL}/price-offers`, payload, 
+        {headers: { Authorization: `Bearer ${token}` }}
+      );
+
+      await axios.put(`${API_URL}/api/v1/organizations/${org._id || orgResponse.data._id}`,{
+        priceOfferId: priceOfferResponse.data._id,
+      },{headers: { Authorization: `Bearer ${token}` }})
 
       setSaved(true);
       setError("");
+      resetForm();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
     }
     catch (err) {
-      setError(err.response?.data?.message || (err.code === "ERR_NETWORK" ? "Сервертэй холбогдож чадсангүй." : "Алдаа гарлаа."));
+      setError(err.response?.data?.message || err.message || (err.code === "ERR_NETWORK" ? "Сервертэй холбогдож чадсангүй." : "Алдаа гарлаа."));
     }
     finally{
       setLoading(false);
@@ -176,71 +213,139 @@ const AddRisk = () => {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          {/* ORGANIZATION */}
-          <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
-                <ClipboardList size={21} />
-              </div>
+        {saved && (
+            <div
+              role="status"
+              className="mt-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+            >
+              <CheckCircle2 size={20} className="shrink-0" />
               <div>
-                <h2 className="font-bold text-gray-900">
-                  Байгууллагын мэдээлэл
-                </h2>
-                <p className="mt-1 text-xs text-gray-400">
-                  Үнэлгээ хийх байгууллагын нэр
+                <p className="font-bold">
+                  Эрсдэлийн үнэлгээ амжилттай нэмэгдлээ!
                 </p>
               </div>
             </div>
+          )}
 
-            <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Байгууллагын нэр <span className="text-red-500">*</span>
-            </label>
+        <form onSubmit={handleSubmit}>
+          {/* ORGANIZATION */}
+          {org._id ? (<div>
+            <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-md">
 
-            <input
-              type="text"
-              value={organization}
-              onChange={(e) => {
-                setOrganization(e.target.value);
-                setSaved(false);
-                setError("");
-              }}
-              placeholder="Байгууллагын нэр оруулна уу"
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm mb-4 outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
-            />
+              <div className="flex items-center justify-between border-b border-gray-200 pb-4">
+                <p className="text-sm font-semibold text-gray-500">
+                  Хамтрагч байгууллага
+                </p>
 
-             <label className="mb-2 block text-sm font-semibold text-gray-700">
-              Байгууллагын байршил
-            </label>
+                <BuildingComplex
+                  size={18}
+                  className="text-gray-400"
+                />
+              </div>
 
-            <input
-              type="text"
-              value={orgLocation}
-              onChange={(e) => {
-                setOrgLocation(e.target.value);
-                setSaved(false);
-                setError("");
-              }}
-              placeholder="Байгууллагын байршил оруулна уу"
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
-            />
+              <div className="flex items-center gap-4 pt-5">
 
-            <label className="mb-2 mt-4 block text-sm font-semibold text-gray-700">
-              Байгууллагын имэйл
-            </label>
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-red-50 ring-1 ring-red-100">
+                  <BuildingComplex
+                    size={28}
+                    className="text-red-600"
+                  />
+                </div>
 
-            <input 
-              type="email"
-              value={orgEmail}
-              onChange={(e) => {
-                setOrgEmail(e.target.value);
-                setSaved(false);
-                setError("");
-              }}
-              placeholder="Байгууллагын имэйл оруулна уу"
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
-            />
-            </section>
+                <div className="min-w-0 flex-1">
+                  <h3 className="break-words text-xl font-bold tracking-tight text-gray-900">
+                    {org.name || "Байгууллага бүртгэлгүй"}
+                  </h3>
+
+                  <p className="mt-1 truncate text-sm text-gray-500">
+                    {org.email || "Имэйл бүртгэлгүй"}
+                  </p>
+                </div>
+
+              </div>
+            </div>
+            </div>) : 
+            (<section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+              <div className="mb-5 flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                  <ClipboardList size={21} />
+                </div>
+                <div>
+                  <h2 className="font-bold text-gray-900">
+                    Байгууллагын мэдээлэл
+                  </h2>
+                  <p className="mt-1 text-xs text-gray-400">
+                    Үнэлгээ хийх байгууллагын нэр
+                  </p>
+                </div>
+              </div>
+
+              <label className="mb-2 block text-sm font-semibold text-gray-700">
+                Байгууллагын нэр <span className="text-red-500">*</span>
+              </label>
+
+              <input
+                type="text"
+                value={organization}
+                onChange={(e) => {
+                  setOrganization(e.target.value);
+                  setSaved(false);
+                  setError("");
+                }}
+                placeholder="Байгууллагын нэр оруулна уу"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm mb-4 outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
+              />
+
+              <label className="mb-2 block text-sm font-semibold text-gray-700">Байгууллагын Регистрийн дугаар
+                <span className="text-red-500"> *</span>
+              </label>
+
+              <input
+                type="text"
+                value={registrationNumber}
+                onChange={(e) => {
+                  setRegistrationNumber(e.target.value);
+                  setSaved(false);
+                  setError("");
+                }}
+                placeholder="Байгууллагын Регистрийн дугаар оруулна уу"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
+              />
+
+              <label className="mb-2 mt-4 block text-sm font-semibold text-gray-700">
+                Байгууллагын байршил
+              </label>
+
+              <input
+                type="text"
+                value={orgLocation}
+                onChange={(e) => {
+                  setOrgLocation(e.target.value);
+                  setSaved(false);
+                  setError("");
+                }}
+                placeholder="Байгууллагын байршил оруулна уу"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
+              />
+
+              <label className="mb-2 mt-4 block text-sm font-semibold text-gray-700">
+                Байгууллагын имэйл
+              </label>
+
+              <input 
+                type="email"
+                value={orgEmail}
+                onChange={(e) => {
+                  setOrgEmail(e.target.value);
+                  setSaved(false);
+                  setError("");
+                }}
+                placeholder="Байгууллагын имэйл оруулна уу"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
+              />
+              </section>
+            )}
+          
 
           <div className=" border border-gray-200 bg-white rounded-2xl mt-6">
                       
@@ -542,20 +647,6 @@ const AddRisk = () => {
               className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
             >
               {error}
-            </div>
-          )}
-
-          {saved && (
-            <div
-              role="status"
-              className="mt-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
-            >
-              <CheckCircle2 size={20} className="shrink-0" />
-              <div>
-                <p className="font-bold">
-                  Эрсдэлийн үнэлгээ амжилттай нэмэгдлээ!
-                </p>
-              </div>
             </div>
           )}
 

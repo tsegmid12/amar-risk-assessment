@@ -122,7 +122,6 @@ export default function RiskAssessment() {
   const [riskData, setRiskData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  // { urls: [...], index: n } эсвэл null
   const [lightbox, setLightbox] = useState(null);
 
   useEffect(() => {
@@ -133,14 +132,16 @@ export default function RiskAssessment() {
       setError("");
 
       try {
-        const response = await axios.get(`${API_URL}/riskAssessments/${id}`);
+        const response = await axios.get(`${API_URL}/api/v1/organizations/${id}`);
 
         if (cancelled) return;
 
+        console.log("Fetched risk data:", response.data); // Debugging line
+
         const result = Array.isArray(response.data)
           ? response.data
-          : response.data
-            ? [response.data]
+          : response.data?.riskAssessmentId
+            ? [response.data?.riskAssessmentId]
             : [];
 
         setRiskData(result);
@@ -513,7 +514,11 @@ export default function RiskAssessment() {
 }
 
 function AttachedFiles({ files }) {
-  if (!Array.isArray(files) || files.length === 0) return null;
+  if (!Array.isArray(files)) return null;
+  const attachments = files
+    .map((file) => typeof file === "string" ? { _id: file } : file)
+    .filter((file) => /^[a-f\d]{24}$/i.test(file?._id));
+  if (!attachments.length) return null;
 
   return (
     <section className={`${cardClass} p-5 sm:p-6`}>
@@ -532,8 +537,8 @@ function AttachedFiles({ files }) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {files.map((file) => {
-          const fileName = file.originalName || file.name;
+        {attachments.map((file, index) => {
+          const fileName = file.originalName || file.name || `PDF файл ${index + 1}`;
 
           return (
             <div
@@ -612,7 +617,7 @@ function RiskCard({ item, onViewImage }) {
           </h3>
           <div className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
             <Building2 size={14} className="shrink-0" />
-            <span className="wrap-break-word">{item.organization}</span>
+            <span className="wrap-break-word">{item.organization || "Байгууллага олдсонгүй"}</span>
           </div>
         </div>
 

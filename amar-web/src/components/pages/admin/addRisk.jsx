@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import {useLocation} from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import {
   ShieldAlert,
@@ -18,6 +19,7 @@ import {
   Check,
   Upload,
   X,
+  BuildingComplex,
 } from "lucide-react";
 
 const riskTypes = [
@@ -91,6 +93,7 @@ const ImagePreview = ({ file, onRemove }) => {
 };
 
 const AddRisk = () => {
+  const location = useLocation();
   const [organization, setOrganization] = useState("");
   const [orgLocation, setOrgLocation] = useState("");
   const [orgEmail, setOrgEmail] = useState("");
@@ -103,6 +106,9 @@ const AddRisk = () => {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [files, setFiles] = useState([]);
+  const [registrationNumber, setRegistrationNumber] = useState("");
+  const [org, setOrg] = useState(location.state?.orgId || "");
+
 
   const API_URL = import.meta.env.VITE_API_URL;
   const token = localStorage.getItem("token");
@@ -130,7 +136,6 @@ const AddRisk = () => {
         const response = await axios.get(`${API_URL}/risk-assessments`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        console.log("Risk assessments:", response.data);
       }
       catch(err){
         console.error("Error fetching risk assessments:", err);
@@ -270,13 +275,12 @@ const AddRisk = () => {
       setError("Нэвтрээгүй байна. Дахин нэвтэрнэ үү.");
       return;
     }
-    if (!organization.trim()) {
-      setError("Байгууллагын нэрээ оруулна уу.");
-      return;
-    }
-    if (!orgLocation.trim()) {
-      setError("Байгууллагын байршлаа оруулна уу.");
-      return;
+
+    if(!org){
+      if (!organization.trim()) {
+        setError("Байгууллагын нэрээ оруулна уу.");
+        return;
+      }
     }
 
     setLoading(true);
@@ -292,20 +296,40 @@ const AddRisk = () => {
         }))
       );
 
-      // 2. Үнэлгээг илгээнэ
+      let organizationResponse = null;
+      
+
+      if(!org){
+        const orgPayload = {
+          name: organization.trim(),
+          address: orgLocation.trim(),
+          registrationNumber: registrationNumber.trim(),
+          email: orgEmail.trim(),
+          createdBy: userId,
+        };
+        
+        organizationResponse = await axios.post(`${API_URL}/api/v1/organizations`, orgPayload, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      }
+    
       const payload = {
-        organization: organization.trim(),
+        organization: org._id || organizationResponse.data._id ,
         selectedInsurance,
         riskAssessmentFile: files.length > 0 ? await uploadRiskAssessmentFiles(files) : null,
-        orgEmail: orgEmail.trim(),
         user: userId,
-        location: orgLocation.trim(),
         risks: risksPayload,
       };
 
-      await axios.post(`${API_URL}/risk-assessments`, payload, {
+      const riskAssessmentResponse = await axios.post(`${API_URL}/risk-assessments`, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
+
+      await axios.put(`${API_URL}/api/v1/organizations/${org._id || organizationResponse.data._id}`, {
+        riskAssessmentId: riskAssessmentResponse.data._id,
+      }, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
 
       resetForm();
       setSaved(true);
@@ -313,10 +337,10 @@ const AddRisk = () => {
     } catch (err) {
       setSaved(false);
       setError(
-        err.response?.data?.message ||
+        err.response?.data?.message || err.message ||
           (err.code === "ERR_NETWORK"
             ? "Сервертэй холбогдож чадсангүй."
-            : "Алдаа гарлаа.")
+            : "Алдаа гарлаа.") 
       );
     } finally {
       setLoading(false);
@@ -414,6 +438,43 @@ const AddRisk = () => {
         <form onSubmit={handleSubmit}>
           {/* ORGANIZATION */}
           <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+            {org ? (<div>
+            <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-md">
+
+              <div className="flex items-center justify-between border-b border-gray-200 pb-4">
+                <p className="text-sm font-semibold text-gray-500">
+                  Хамтрагч байгууллага
+                </p>
+
+                <BuildingComplex
+                  size={18}
+                  className="text-gray-400"
+                />
+              </div>
+
+              <div className="flex items-center gap-4 pt-5">
+
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-red-50 ring-1 ring-red-100">
+                  <BuildingComplex
+                    size={28}
+                    className="text-red-600"
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <h3 className="break-words text-xl font-bold tracking-tight text-gray-900">
+                    {org.name || "Байгууллага бүртгэлгүй"}
+                  </h3>
+
+                  <p className="mt-1 truncate text-sm text-gray-500">
+                    {org.email || "Имэйл бүртгэлгүй"}
+                  </p>
+                </div>
+
+              </div>
+            </div>
+            </div>) :(
+              <>
             <div className="mb-5 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
                 <ClipboardList size={21} />
@@ -443,7 +504,23 @@ const AddRisk = () => {
               className="mb-4 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
             />
 
-            <label className="mb-2 block text-sm font-semibold text-gray-700">
+            <label className="mb-2 block text-sm font-semibold text-gray-700">Байгууллагын Регистрийн дугаар
+              <span className="text-red-500"> *</span>
+            </label>
+
+             <input
+              type="text"
+              value={registrationNumber}
+              onChange={(e) => {
+                setRegistrationNumber(e.target.value);
+                setSaved(false);
+                setError("");
+              }}
+              placeholder="Байгууллагын Регистрийн дугаар оруулна уу"
+              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
+            />
+
+            <label className="mb-2 mt-4 block text-sm font-semibold text-gray-700">
               Байгууллагын байршил <span className="text-red-500">*</span>
             </label>
             <input
@@ -472,6 +549,8 @@ const AddRisk = () => {
               placeholder="Байгууллагын имэйл оруулна уу"
               className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-50"
             />
+</>
+            )}
             <div>
              <label className="my-2 block text-sm font-semibold text-gray-700">
               Байгууллагын эрсдэлийн үнэлгээний баримт бичиг (PDF) оруулах

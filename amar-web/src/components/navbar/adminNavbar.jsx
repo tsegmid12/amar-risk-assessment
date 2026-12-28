@@ -32,6 +32,11 @@ const menuItems = [
         icon: LayoutDashboard,
       },
       {
+        name: "Харилцагч Байгууллагууд",
+        path: "/admin/partners",
+        icon: UserRound,
+      },
+      {
         name: "Үнийн санал",
         path: "/admin/all-price-offers",
         icon: BadgeDollarSign,
@@ -73,6 +78,11 @@ const menuItemsSuperAdmin = [
         name: "Хянах самбар",
         path: "/admin",
         icon: LayoutDashboard,
+      },
+      {
+        name: "Харилцагч Байгууллагууд",
+        path: "/admin/partners",
+        icon: UserRound,
       },
        {
         name: "Үнийн санал",

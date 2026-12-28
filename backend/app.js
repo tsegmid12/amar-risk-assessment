@@ -41,5 +41,6 @@ app.use(require('./routes/userRoutes'));
 app.use(require('./routes/priceOfferRoutes'));
 app.use(require('./routes/fileRoutes'));
 app.use(require('./routes/additionalServiceRoutes'));
+app.use(require('./routes/organizationRoutes'));
 app.use(errorHandler);
 module.exports = app;
