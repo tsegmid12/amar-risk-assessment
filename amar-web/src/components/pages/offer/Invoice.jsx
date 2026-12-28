@@ -72,8 +72,8 @@ const styles = {
 };
 
 export default function Invoice({ rows, organization, total, onClose }) {
-  const [rd, setRd] = useState(organization.registrationNumber || "—");
-  const [phone, setPhone] = useState(organization.phone || "—");
+  const [rd, setRd] = useState(organization.registrationNumber || "");
+  const [phone, setPhone] = useState(organization.phone || "");
   const API_URL = import.meta.env.VITE_API_URL;
 
   const [issued] = useState(() => new Date());

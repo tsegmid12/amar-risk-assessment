@@ -396,7 +396,7 @@ export default function RiskAssessment() {
             {allRisks.length === 0 ? (
               <EmptyState />
             ) : (
-              <div className="space-y-6">
+              <div className="space-y-2 overflow-hidden">
                 {allRisks.map((item) => {
                   const risk = getRisk(item.score);
                   const Icon = getRiskIcon(item.type);
@@ -431,11 +431,11 @@ export default function RiskAssessment() {
                         />
                       </div>
 
-                      <div className="mt-1.5 flex justify-end">
+                      {/* <div className="mt-1.5 flex justify-end">
                         <span className={`text-xs ${risk.text}`}>
                           {risk.label}
                         </span>
-                      </div>
+                      </div> */}
                     </div>
                   );
                 })}
