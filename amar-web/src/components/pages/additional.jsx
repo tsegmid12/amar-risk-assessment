@@ -1,3 +1,4 @@
+import { CatalogSkeleton } from "./PageSkeletons";
 
 import { useState, useMemo, useEffect } from "react";
 import axios from "axios";
@@ -68,25 +69,8 @@ const AdditionalService = () => {
   }, [services, search]);
 
   // Loading
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-4">
-        <div className="text-center">
-          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-red-600" />
+  if (loading) return <CatalogSkeleton />;
 
-          <p className="mt-5 text-base font-semibold text-gray-800">
-            Нэмэлт үйлчилгээ татаж байна
-          </p>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Түр хүлээнэ үү...
-          </p>
-        </div>
-      </main>
-    );
-  }
-
-  // Error
   if (error) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-4 py-10">

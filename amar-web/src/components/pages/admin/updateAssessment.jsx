@@ -359,8 +359,8 @@ const AddRisk = () => {
       const payload = {
         selectedInsurance,
         riskAssessmentFile: [...existingAssessmentFiles, ...(newFileIds || [])],
-        user: userId,
         risks: risksPayload,
+        editedBy: userId,
       };
 
       // Засварлах үйлдэл: POST биш PUT.

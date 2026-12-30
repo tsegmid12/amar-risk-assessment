@@ -19,8 +19,7 @@ import {
   AlertCircle,
   ChevronRight,
   Users,
-  Trash, Pen, Plus,
-  Edit
+  Trash, Pen, Plus, Phone
   
 } from "lucide-react";
 
@@ -146,6 +145,7 @@ function OrganizationDetails({ item, onClose }) {
               {[
                 { icon: Building2, label: "Нэр", value: item.name },
                 { icon: FileText, label: "Регистр", value: item.registrationNumber },
+                { icon: Phone, label: "Утас", value: item.phone },
                 { icon: Mail, label: "Имэйл", value: item.email },
                 { icon: MapPin, label: "Байршил", value: item.address },
                 { icon: CalendarDays, label: "Үүсгэсэн огноо", value: formatDate(item.registrationDate) },
@@ -190,6 +190,7 @@ function EditOrganization({ item, onClose }) {
   const [newEmail, setNewEmail] = useState(item?.email || "");
   const [newAddress, setNewAddress] = useState(item?.address || "");
   const [newRegisterNumber, setNewRegisterNumber] = useState(item?.registrationNumber || "");
+  const [newPhone, setNewPhone] = useState(item?.phone || "");
 
 
   const [loading, setLoading] = useState(false);
@@ -201,7 +202,8 @@ function EditOrganization({ item, onClose }) {
         name: newName,
         email: newEmail,
         address: newAddress,
-        registrationNumber: newRegisterNumber
+        registrationNumber: newRegisterNumber,
+        phone: newPhone
       };
 
       await axios.put(`${API_URL}/api/v1/organizations/${item._id}`, updatedData, {
@@ -271,6 +273,7 @@ function EditOrganization({ item, onClose }) {
               {[
                 { icon: Building2, label: "Нэр", value: newName },
                 { icon: FileText, label: "Регистр", value: newRegisterNumber },
+                { icon: Phone, label: "Утас", value: newPhone },
                 { icon: Mail, label: "Имэйл", value: newEmail },
                 { icon: MapPin, label: "Байршил", value: newAddress },
               ].map(({ icon: Icon, label, value }) => (
@@ -290,6 +293,7 @@ function EditOrganization({ item, onClose }) {
                     if (label === "Имэйл") setNewEmail(e.target.value);
                     if (label === "Байршил") setNewAddress(e.target.value);
                     if (label === "Регистр") setNewRegisterNumber(e.target.value);
+                    if (label === "Утас") setNewPhone(e.target.value);
                   }}
                   value={value || ''}
                   className="break-all text-right text-sm font-semibold text-gray-800 p-1 border border-gray-200 rounded-lg outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20"

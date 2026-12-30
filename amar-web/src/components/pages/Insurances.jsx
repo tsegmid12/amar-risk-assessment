@@ -1,3 +1,4 @@
+import { CatalogSkeleton } from "./PageSkeletons";
 
 import { useState, useMemo, useEffect } from "react";
 import { useMatch } from "react-router-dom";
@@ -178,19 +179,7 @@ const Insurances = () => {
     setActive(null);
   };
 
-  if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-4">
-        <div className="text-center">
-          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-red-600" />
-          <p className="mt-5 font-semibold text-gray-800">
-            Даатгалын мэдээлэл татаж байна
-          </p>
-          <p className="mt-2 text-sm text-gray-500">Түр хүлээнэ үү...</p>
-        </div>
-      </main>
-    );
-  }
+  if (loading) return <CatalogSkeleton insurance admin={admin} />;
 
   if (error) {
     return (

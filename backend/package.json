@@ -20,6 +20,7 @@
     "mongoose": "^9.11.4",
     "multer": "^2.5.0",
     "node-cron": "^4.6.0",
-    "resend": "^6.35.0"
+    "resend": "^6.35.0",
+    "wrangler": "^4.177.0"
   }
 }

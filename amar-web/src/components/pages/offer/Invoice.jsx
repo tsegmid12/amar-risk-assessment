@@ -73,15 +73,15 @@ const styles = {
 
 export default function Invoice({ rows, organization, total, onClose }) {
   const [rd, setRd] = useState(organization.registrationNumber || "");
-  const [phone, setPhone] = useState(organization.phone || "");
+  const [phone, setPhone] = useState(organization.phone || "—");
   const API_URL = import.meta.env.VITE_API_URL;
 
   const [issued] = useState(() => new Date());
   const buyer = {
     name: organization.name || "—",
-    rd: organization.registrationNumber || "—",
+    rd: rd,
     address: organization.address || "—",
-    phone: organization.phone || "—",
+    phone: phone,
     dueDate: new Date(issued.getTime() + 7 * 86400000).toLocaleDateString(
       "en-GB",
     ),
@@ -227,7 +227,7 @@ export default function Invoice({ rows, organization, total, onClose }) {
 
                   <button
                     type="button"
-                    disabled={!rd|| !phone}
+                    disabled={!rd.trim() || !phone}
                     onClick={() => {window.print(); handleUpdate()}}
                     className="flex items-center justify-center gap-2 rounded-xl bg-red-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-red-600 disabled:cursor-not-allowed disabled:bg-slate-300"
                   >

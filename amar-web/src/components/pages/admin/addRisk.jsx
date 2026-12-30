@@ -214,6 +214,10 @@ const AddRisk = () => {
 
     const formData = new FormData();
 
+    if(files.some(file => file.size > MAX_ATTACHMENT_SIZE)) {
+      setError("Нэг файл 10MB-аас их байна. Хадгалах боломжгүй.");
+    }
+
     files.forEach((file) => {
       formData.append("files", file);
     });
@@ -269,6 +273,9 @@ const AddRisk = () => {
   };
 
   const handleSubmit = async (e) => {
+
+    let createdOrgId = null
+    let createdRiskAssessmentId = null
     e.preventDefault();
 
     if (!token || !userId) {
@@ -296,8 +303,7 @@ const AddRisk = () => {
         }))
       );
 
-      let organizationResponse = null;
-      
+      let organizationResponse = null;      
 
       if(!org){
         const orgPayload = {
@@ -311,10 +317,12 @@ const AddRisk = () => {
         organizationResponse = await axios.post(`${API_URL}/api/v1/organizations`, orgPayload, {
           headers: { Authorization: `Bearer ${token}` },
         });
+
+        createdOrgId = organizationResponse.data._id;
       }
     
       const payload = {
-        organization: org._id || organizationResponse.data._id ,
+        organization: org?._id || organizationResponse.data?._id ,
         selectedInsurance,
         riskAssessmentFile: files.length > 0 ? await uploadRiskAssessmentFiles(files) : null,
         user: userId,
@@ -324,6 +332,8 @@ const AddRisk = () => {
       const riskAssessmentResponse = await axios.post(`${API_URL}/risk-assessments`, payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
+
+      createdRiskAssessmentId = riskAssessmentResponse.data._id;
 
       await axios.put(`${API_URL}/api/v1/organizations/${org._id || organizationResponse.data._id}`, {
         riskAssessmentId: riskAssessmentResponse.data._id,
@@ -342,6 +352,27 @@ const AddRisk = () => {
             ? "Сервертэй холбогдож чадсангүй."
             : "Алдаа гарлаа.") 
       );
+
+      if(createdOrgId){
+        try{
+          await axios.delete(`${API_URL}/api/v1/organizations/${createdOrgId}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        } catch (error) {
+          console.error("Error deleting organization:", error);
+        }
+      }
+
+      if(createdRiskAssessmentId){
+        try{
+          await axios.delete(`${API_URL}/risk-assessments/${createdRiskAssessmentId}`, { headers: { Authorization: `Bearer ${token}` } });
+        }
+        catch (error) {
+          console.error("Error deleting risk assessment:", error);
+        }
+      } 
+      return;
+
     } finally {
       setLoading(false);
     }
@@ -567,7 +598,7 @@ const AddRisk = () => {
               <p className="mt-1 text-xs text-gray-400">
                 Олон файл сонгох боломжтой
               </p>
-              <p className="mt-1 text-xs text-gray-400"><span className="text-red-600">* </span>5MB-аас хэтэрсэн файлуудыг оруулах боломжгүй</p>
+              <p className="mt-1 text-xs text-gray-400"><span className="text-red-600">* </span>10MB-аас хэтэрсэн файлуудыг оруулах боломжгүй</p>
             </div>
 
            <input

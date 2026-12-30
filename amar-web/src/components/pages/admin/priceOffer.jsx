@@ -80,6 +80,9 @@ const AddRisk = () => {
 
 
   const handleSubmit = async (e) => {
+    let createdOrgId = null
+    let createdPriceOfferId = null
+
     e.preventDefault();
     if(!org._id){
       if (!organization.trim()) {
@@ -103,6 +106,8 @@ const AddRisk = () => {
         orgResponse = await axios.post(`${API_URL}/api/v1/organizations`, orgPayload ,
           {headers: { Authorization: `Bearer ${token}` }}
         );
+
+        createdOrgId = orgResponse.data._id;
     }
 
       const payload = {
@@ -120,7 +125,7 @@ const AddRisk = () => {
       const priceOfferResponse = await axios.post(`${API_URL}/price-offers`, payload, 
         {headers: { Authorization: `Bearer ${token}` }}
       );
-
+      createdPriceOfferId = priceOfferResponse.data._id;
       await axios.put(`${API_URL}/api/v1/organizations/${org._id || orgResponse.data._id}`,{
         priceOfferId: priceOfferResponse.data._id,
       },{headers: { Authorization: `Bearer ${token}` }})
@@ -133,6 +138,25 @@ const AddRisk = () => {
     }
     catch (err) {
       setError(err.response?.data?.message || err.message || (err.code === "ERR_NETWORK" ? "Сервертэй холбогдож чадсангүй." : "Алдаа гарлаа."));
+      
+      if(createdOrgId){
+        try{
+          await axios.delete(`${API_URL}/api/v1/organizations/${createdOrgId}`, {headers: { Authorization: `Bearer ${token}` }});
+        }
+        catch(err){
+          console.error("Failed to delete created organization:", err);
+        }
+      }
+
+      if(createdPriceOfferId){
+        try{
+          await axios.delete(`${API_URL}/price-offers/${createdPriceOfferId}`, {headers: { Authorization: `Bearer ${token}` }});
+        }
+        catch(err){
+          console.error("Failed to delete created price offer:", err);
+        }
+      }
+      return;
     }
     finally{
       setLoading(false);

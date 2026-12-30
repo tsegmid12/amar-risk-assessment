@@ -1,8 +1,9 @@
+import { HomeSkeleton } from "./PageSkeletons";
 import { ServicesContext, useAdditionalServices } from "./offer/services";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, LoaderCircle, RefreshCw } from "lucide-react";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 import PriceDashboard from "./offer/PriceDashboard";
 import RiskDashboard from "./offer/RiskDashboard";
 import "./offer/offer.css";
@@ -49,15 +50,8 @@ export default function Home() {
       </p>
     );
   if (result?.id !== id || result.retry !== retry)
-    return (
-      <div
-        role="status"
-        className="flex min-h-[60vh] items-center justify-center gap-3 text-sm text-[#667085]"
-      >
-        <LoaderCircle className="animate-spin text-[#e31927]" />
-        Мэдээлэл ачаалж байна…
-      </div>
-    );
+    return <HomeSkeleton />;
+
   const { organization, error } = result;
   const pageType = organization?.priceOfferId
     ? "price"

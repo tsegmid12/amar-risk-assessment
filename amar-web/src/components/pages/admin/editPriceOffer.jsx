@@ -127,7 +127,7 @@ const AddRisk = () => {
         feePercentage: insuranceRates[insurance] || 0,
         feeAmount: ((valuation[insurance] * (quantity[insurance] || 1) || 0) * (insuranceRates[insurance] || 0) / 100) || manualAmount[insurance],
         })),
-      user: userid,
+        editedBy: userid,
     };
 
 

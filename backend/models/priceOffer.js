@@ -23,10 +23,11 @@ const PriceOfferSchema = new mongoose.Schema({
         ref: "Organization",
         required:true
     },
-    collaborators: [{
+    editedBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
-    }],
+        required: false,
+    },
     priceOffers: {
         type: [PriceOffer],
         default: [],

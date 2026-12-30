@@ -39,6 +39,11 @@
       ref: "User",
       required: true,
     },
+    editedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: false,
+    },
     risks: {
       type: [riskSchema],
       default: [],
