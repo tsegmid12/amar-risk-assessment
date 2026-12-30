@@ -365,6 +365,8 @@ export default function PriceOffers() {
       });
   }, [items, searchTerm, selectedFilter, sortBy]);
 
+  console.log("Filtered Items:", filteredItems); // Debugging line
+
   const totalValuation = items.reduce((s, i) => s + i.totalValuation, 0);
   const totalFee = items.reduce((s, i) => s + i.totalFee, 0);
   const avgPercent = items.reduce((s, i) => s + i.quantity, 0);
@@ -584,6 +586,7 @@ export default function PriceOffers() {
                       <th className="px-5 py-4 text-right">Тоо хэмжээ</th>
                       <th className="px-5 py-4 text-right">Хураамж</th>
                       <th className="px-5 py-4">Огноо</th>
+                      <th className="px-5 py-4">Сүүлд өөрчилсөн</th>
                       <th className="px-5 py-4 text-center">Дэлгэрэнгүй</th>
                       <th className="px-5 py-4 text-center">Үйлдэл</th>
                       <th></th>
@@ -641,6 +644,10 @@ export default function PriceOffers() {
 
                         <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-500">
                           {item.date}
+                        </td>
+
+                        <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-500">
+                          {item.priceOfferId?.editedBy?.email || item.priceOfferId?.user?.email}
                         </td>
 
                         <td className="px-5 py-4 text-center">

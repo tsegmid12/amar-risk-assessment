@@ -16,7 +16,15 @@ const createORganization = async (req, res) => {
 
 const getOrganizations = async (req, res) => {
     try{
-        const organizations = ((await Organization.find({ $or: [ { createdBy: req.user.id }, { collaborators: { $in: [req.user.id] } } ] }).populate('createdBy').populate('collaborators').populate({ path: 'riskAssessmentId', populate: { path: 'selectedInsurance' } }).populate({path: 'priceOfferId', populate: { path: 'priceOffers.insuranceId', select: 'name' } })));
+        const organizations = ((await Organization.find({ $or: [ { createdBy: req.user.id }, { collaborators: { $in: [req.user.id] } } ] }).populate('createdBy')
+        .populate('collaborators')
+        .populate({ path: 'riskAssessmentId', populate: { path: 'selectedInsurance' } })    
+        .populate({path: 'priceOfferId', populate: { path: 'priceOffers.insuranceId', select: 'name' } })
+        .populate({ path: 'riskAssessmentId', populate: { path: 'user', select: 'email' } })
+        .populate({ path: 'riskAssessmentId', populate: { path: 'editedBy', select: 'email' } })
+        .populate({ path: 'priceOfferId', populate: { path: 'user', select: 'email' } })
+        .populate({ path: 'priceOfferId', populate: { path: 'editedBy', select: 'email' } })
+        ))
         res.status(200).json(organizations);
     }
     catch(err){

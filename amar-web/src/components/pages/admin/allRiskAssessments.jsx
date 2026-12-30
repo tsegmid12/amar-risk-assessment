@@ -25,8 +25,7 @@ import {
   AlertCircle,
   ShieldCheck,
   Trash,
-  UserPlus,
-  Plus
+  Clock
 } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -884,6 +883,7 @@ export default function Organizations() {
                       <th className="px-5 py-4">Эрсдэлийн оноо</th>
                       <th className="px-5 py-4">Түвшин</th>
                       <th className="px-5 py-4">Үнэлгээний огноо</th>
+                      <th className="px-5 py-4">Сүүлд өөрчилсөн</th>
                       <th className="px-5 py-4">Шинэчлэх</th>
                       <th className="px-5 py-4 text-center">Дэлгэрэнгүй</th>
                       <th className="px-5 py-4 text-center">Устгах</th>
@@ -930,6 +930,13 @@ export default function Organizations() {
 
                         <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-500 ">
                           {organization.date}
+                        </td>
+
+                        <td className="px-5 py-4 text-center">
+                          <span className="flex items-center gap-1.5 text-sm text-gray-600">
+                            <Clock size={14} className="shrink-0 text-gray-400" />
+                            {organization.riskAssessmentId?.editedBy?.email || organization.riskAssessmentId?.user?.email}
+                          </span>
                         </td>
 
                         <td className="px-5 py-4 text-right">
